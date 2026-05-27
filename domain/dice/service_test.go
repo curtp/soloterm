@@ -306,6 +306,68 @@ func TestRoll_OracleLookup(t *testing.T) {
 	})
 }
 
+func TestResolveEntry(t *testing.T) {
+	oracle := stubLookup{
+		"npc type":   {"Merchant", "Guard"},
+		"descriptor": {"Coastal", "Mountain"},
+		"npc detail": {"suspiciously"},
+		"chain a":    {"[chain b]"},
+		"chain b":    {"[chain c]"},
+		"chain c":    {"deep"},
+	}
+
+	t.Run("no placeholders returns entry unchanged", func(t *testing.T) {
+		result := resolveEntry("plain text", oracle, 5)
+		assert.Equal(t, "plain text", result)
+	})
+
+	t.Run("placeholder is replaced and wrapped in brackets", func(t *testing.T) {
+		result := resolveEntry("[npc type]", oracle, 5)
+		assert.Contains(t, []string{"[Merchant]", "[Guard]"}, result)
+	})
+
+	t.Run("multiple placeholders are all replaced", func(t *testing.T) {
+		result := resolveEntry("The [npc type] of a [descriptor] settlement", oracle, 5)
+		assert.Regexp(t, `The \[(Merchant|Guard)\] of a \[(Coastal|Mountain)\] settlement`, result)
+	})
+
+	t.Run("unknown placeholder is left as-is", func(t *testing.T) {
+		result := resolveEntry("[unknown table]", oracle, 5)
+		assert.Equal(t, "[unknown table]", result)
+	})
+
+	t.Run("nil lookup leaves placeholders unchanged", func(t *testing.T) {
+		result := resolveEntry("[npc type]", nil, 5)
+		assert.Equal(t, "[npc type]", result)
+	})
+
+	t.Run("depth 0 stops recursion and leaves placeholders unchanged", func(t *testing.T) {
+		result := resolveEntry("[npc type]", oracle, 0)
+		assert.Equal(t, "[npc type]", result)
+	})
+
+	t.Run("depth 1 resolves one level but stops further recursion", func(t *testing.T) {
+		// chain a → [chain b], but depth 1 leaves [chain b] unresolved
+		result := resolveEntry("[chain a]", oracle, 1)
+		assert.Equal(t, "[[chain b]]", result)
+	})
+
+	t.Run("sufficient depth resolves full chain with one bracket layer", func(t *testing.T) {
+		// chain a → [chain b] → [chain c] → deep; only one bracket layer regardless of hops
+		result := resolveEntry("[chain a]", oracle, 5)
+		assert.Equal(t, "[deep]", result)
+	})
+
+	t.Run("recursion limit prevents infinite loops", func(t *testing.T) {
+		circular := stubLookup{
+			"loop": {"[loop]"},
+		}
+		// should not hang; depth cap terminates it
+		result := resolveEntry("[loop]", circular, 5)
+		assert.NotEmpty(t, result)
+	})
+}
+
 func TestRoll_InvalidNotation(t *testing.T) {
 	t.Run("invalid notation sets Err on result", func(t *testing.T) {
 		groups := Roll("notdice")
