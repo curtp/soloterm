@@ -18,7 +18,8 @@ import (
 )
 
 // setupTestApp creates a fully wired App backed by an in-memory database.
-func setupTestApp(t *testing.T) *App {
+// The optional functions change the default config before the app starts.
+func setupTestApp(t *testing.T, configure ...func(*config.Config)) *App {
 	t.Helper()
 
 	db := testHelper.SetupTestDB(t)
@@ -28,6 +29,9 @@ func setupTestApp(t *testing.T) *App {
 		CoreTags:        tag.DefaultCoreTags(),
 		TagTypes:        tag.DefaultTagTypes(),
 		TagExcludeWords: []string{"closed", "abandoned"},
+	}
+	for _, change := range configure {
+		change(cfg)
 	}
 
 	app := NewApp(db, cfg, AppInfo{})

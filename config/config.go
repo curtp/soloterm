@@ -19,6 +19,7 @@ const (
 type Config struct {
 	FullFilePath    string        `yaml:"-"`
 	DatabaseDir     string        `yaml:"database_dir,omitempty"`
+	StartInPreview  bool          `yaml:"start_in_preview"`
 	CoreTags        tag.CoreTags  `yaml:"core_tags"`
 	TagTypes        []tag.TagType `yaml:"tag_types"`
 	TagExcludeWords []string      `yaml:"tag_exclude_words"`
@@ -108,6 +109,9 @@ func (c *Config) save() error {
 # Leave unset to use the default platform data directory.
 # The DB_PATH environment variable takes precedence over this setting if both are set.
 # Example: database_dir: /home/user/Dropbox/soloterm
+#
+# start_in_preview controls whether the first session or notes you open are shown as
+# formatted Markdown (true) or in the editor (false). Press F6 to switch at any time.
 #
 # core_tags define the templates inserted by the built-in Lonelog keys (F2-F4).
 # Edit the template values to customise what is inserted. These entries are

@@ -197,6 +197,18 @@ tag_exclude_words:
   - abandoned
 ```
 
+## Start in Preview (`start_in_preview`)
+
+By default, sessions and notes open in the editor. If you'd rather start by reading them as formatted Markdown, set this to `true`.
+
+```yaml
+start_in_preview: true
+```
+
+The first session or notes you open will be shown in the preview. Press **F6** to switch to the editor, and it will stay there as you move between sessions. New sessions always open in the editor.
+
+If your `config.yaml` was created by an older version of the app, this setting won't be in it. Just add the line.
+
 ## Database Location (`database_dir`)
 
 By default the database is stored alongside the log file in the platform data directory. If you want to keep it somewhere else, like a Dropbox folder so your sessions sync across machines, just set this to the directory you want.

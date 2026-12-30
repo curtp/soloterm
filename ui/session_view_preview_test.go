@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"soloterm/config"
 	testHelper "soloterm/shared/testing"
 	"testing"
 
@@ -133,14 +134,78 @@ func TestSessionPreview_ClosesWhenSessionDeleted(t *testing.T) {
 	assert.Contains(t, screen, "Select a session from the Games view")
 }
 
+// openNotes adds notes to the game and opens them.
+func openNotes(t *testing.T, app *App, gameID int64, notes string) {
+	t.Helper()
+	addNotesToGame(t, app, gameID, notes)
+	app.HandleEvent(&GameNotesSelectedEvent{
+		BaseEvent: BaseEvent{action: GAME_NOTES_SELECTED},
+		GameID:    gameID,
+	})
+}
+
+func startInPreview(cfg *config.Config) { cfg.StartInPreview = true }
+
+func TestSessionPreview_StartInPreview(t *testing.T) {
+	app := setupTestApp(t, startInPreview)
+	g := createGame(t, app, "Test Game")
+	assert.Contains(t, screenText(t, app), "Select a session from the Games view")
+
+	// The first session opens in the preview and leaves focus where it was
+	focus := app.GetFocus()
+	openSession(t, app, g.ID, "Session One", previewLog)
+	assert.Contains(t, screenText(t, app), "=> I slip by unseen")
+	assert.Equal(t, focus, app.GetFocus())
+
+	// Once switched to the editor, it stays there for other sessions
+	testHelper.SimulateCtrlL(app.Application)
+	assert.Equal(t, app.sessionView.preview, app.GetFocus())
+	testHelper.SimulateKey(app.sessionView.preview, app.Application, tcell.KeyF6)
+	openSession(t, app, g.ID, "Session Two", "A **second** log")
+	assert.Contains(t, screenText(t, app), "A **second** log")
+
+	// After the open session is deleted, it starts over
+	app.sessionView.ConfirmDelete(*app.sessionView.currentSessionID)
+	assert.Contains(t, screenText(t, app), "Select a session from the Games view")
+	openSession(t, app, g.ID, "Session Three", "A **third** log")
+	assert.Contains(t, screenText(t, app), "A third log")
+}
+
+func TestSessionPreview_StartInPreviewWithNotes(t *testing.T) {
+	app := setupTestApp(t, startInPreview)
+	g := createGame(t, app, "Test Game")
+
+	openNotes(t, app, g.ID, "Remember **Jonah**")
+
+	assert.Contains(t, screenText(t, app), "Remember Jonah")
+}
+
+func TestSessionPreview_StartInPreviewOpensNewSessionInEditor(t *testing.T) {
+	app := setupTestApp(t, startInPreview)
+	createGame(t, app, "Test Game")
+
+	testHelper.SimulateDownArrow(app.gameView.Tree, app.Application)
+	testHelper.SimulateRune(app.gameView.Tree, app.Application, 'n')
+	app.sessionView.Form.nameField.SetText("Session One")
+	testHelper.SimulateKey(app.sessionView.Form, app.Application, tcell.KeyCtrlS)
+
+	assert.Equal(t, app.sessionView.TextArea, app.GetFocus())
+	assert.NotContains(t, screenText(t, app), "(Preview)")
+}
+
+func TestSessionPreview_StartsInEditorByDefault(t *testing.T) {
+	app := setupTestApp(t)
+	g := createGame(t, app, "Test Game")
+
+	openSession(t, app, g.ID, "Session One", previewLog)
+
+	assert.Contains(t, screenText(t, app), "## Dark alley")
+}
+
 func TestSessionPreview_Notes(t *testing.T) {
 	app := setupTestApp(t)
 	g := createGame(t, app, "Test Game")
-	addNotesToGame(t, app, g.ID, "Remember **Jonah**")
-	app.HandleEvent(&GameNotesSelectedEvent{
-		BaseEvent: BaseEvent{action: GAME_NOTES_SELECTED},
-		GameID:    g.ID,
-	})
+	openNotes(t, app, g.ID, "Remember **Jonah**")
 	testHelper.SimulateCtrlL(app.Application)
 
 	testHelper.SimulateKey(app.sessionView.TextArea, app.Application, tcell.KeyF6)

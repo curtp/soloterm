@@ -17,6 +17,7 @@ type SessionView struct {
 	textAreaFrame *tview.Frame
 	preview       *tview.TextView // read-only rendered markdown, swapped with TextArea
 	isPreview     bool
+	previewOnOpen bool // show the preview the next time a session or notes are opened
 	Form          *SessionForm
 	Modal         *tview.Flex
 	formModal     *sharedui.FormModal
@@ -51,6 +52,7 @@ func NewSessionView(app *App, service *session.Service) *SessionView {
 		app:            app,
 		sessionService: service,
 		isDirty:        false,
+		previewOnOpen:  app.cfg.StartInPreview,
 	}
 
 	sessionView.Setup()
@@ -118,9 +120,23 @@ func (sv *SessionView) FocusEditor() {
 
 // focusPreview replaces the editor with the rendered markdown and moves focus to it
 func (sv *SessionView) focusPreview() {
+	sv.showPreview()
+	sv.app.SetFocus(sv.preview)
+}
+
+// showPreview replaces the editor with the rendered markdown
+func (sv *SessionView) showPreview() {
 	sv.renderPreview()
 	sv.setPreview(true)
-	sv.app.SetFocus(sv.preview)
+}
+
+// applyStartMode shows the preview for the first session or notes opened, if configured to.
+// After that, the pane stays in whichever mode the user picks.
+func (sv *SessionView) applyStartMode() {
+	if sv.previewOnOpen {
+		sv.previewOnOpen = false
+		sv.showPreview()
+	}
 }
 
 // setPreview switches the pane between the preview and the editor
@@ -284,6 +300,7 @@ func (sv *SessionView) setupFocusHandlers() {
 // Reset removes the state of the view
 func (sv *SessionView) Reset() {
 	sv.setPreview(false)
+	sv.previewOnOpen = sv.app.cfg.StartInPreview
 	sv.currentSessionID = nil
 	sv.currentSession = nil
 	sv.isNotes = false
@@ -587,20 +604,22 @@ func (sv *SessionView) stopAutosave() {
 	}
 }
 
-// SelectSession switches to session mode and loads the given session into the editor.
+// SelectSession switches to session mode and loads the given session into the pane.
 func (sv *SessionView) SelectSession(sessionID int64) {
 	sv.isNotes = false
 	sv.currentSession = nil
 	sv.currentSessionID = &sessionID
 	sv.Refresh()
+	sv.applyStartMode()
 }
 
-// SelectNotes switches to notes mode and loads the active game's notes into the editor.
+// SelectNotes switches to notes mode and loads the active game's notes into the pane.
 func (sv *SessionView) SelectNotes() {
 	sv.isNotes = true
 	sv.currentSession = nil
 	sv.currentSessionID = nil
 	sv.Refresh()
+	sv.applyStartMode()
 }
 
 func (sv *SessionView) InsertAtCursor(template string) {
