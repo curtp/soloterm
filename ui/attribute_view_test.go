@@ -3,6 +3,7 @@ package ui
 import (
 	"soloterm/domain/character"
 	testHelper "soloterm/shared/testing"
+	"strings"
 	"testing"
 
 	// Blank imports to trigger init() migration registration
@@ -364,4 +365,51 @@ func TestAttributeView_EditAttr_ChangingGroupAppendsToNewGroup(t *testing.T) {
 	require.NotNil(t, gammaAfter)
 	assert.Equal(t, beta.Group, gammaAfter.Group, "Gamma should now be in Beta's group")
 	assert.Equal(t, 1, gammaAfter.PositionInGroup, "Gamma should be appended after Beta (pos 1)")
+}
+
+// --- Links ---
+
+// linkedText draws the attribute table and returns the visible text which links to the URL.
+func linkedText(t *testing.T, app *App, url string, width int) string {
+	t.Helper()
+	var linked strings.Builder
+	for _, row := range testHelper.DrawCells(t, app.attributeView.Table, width, 10) {
+		for _, cell := range row {
+			if cell.Style == cell.Style.Url(url) {
+				linked.WriteString(string(cell.Runes))
+			}
+		}
+	}
+	return linked.String()
+}
+
+func TestAttributeView_LinksWebAddresses(t *testing.T) {
+	const url = "https://example.com/pc/193?tab=a:b"
+	tests := []struct {
+		name     string
+		value    string
+		width    int
+		expected string
+	}{
+		{"whole address", url, 80, url},
+		{"cut off address still links to all of it", url, 25, "https://example.com/"},
+		{"only the address is linked", "See " + url + ". [PC]", 80, url},
+		{"no address", "7 of 7", 80, ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			app := setupTestApp(t)
+			createCharacter(t, app, "Hero")
+			testHelper.SimulateRune(app.attributeView.Table, app.Application, 'n')
+			app.attributeView.Form.nameField.SetText("Link")
+			app.attributeView.Form.valueField.SetText(tt.value)
+			testHelper.SimulateKey(app.attributeView.Form, app.Application, tcell.KeyCtrlS)
+
+			assert.Equal(t, tt.expected, linkedText(t, app, url, tt.width))
+			if tt.width > len(tt.value) {
+				assert.Contains(t, testHelper.DrawText(t, app.attributeView.Table, tt.width, 10), tt.value)
+			}
+		})
+	}
 }
