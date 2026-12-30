@@ -7,6 +7,7 @@ import (
 	"soloterm/domain/session"
 	"soloterm/domain/snippet"
 	"soloterm/domain/tag"
+	"soloterm/shared/updater"
 
 	"github.com/rivo/tview"
 )
@@ -61,6 +62,7 @@ const (
 	FILE_FORM_CANCEL            UserAction = "file_form_cancel"
 	SHOW_HELP                   UserAction = "show_help"
 	CLOSE_HELP                  UserAction = "close_help"
+	UPDATE_AVAILABLE            UserAction = "update_available"
 	DICE_SHOW                   UserAction = "dice_show"
 	DICE_CANCEL                 UserAction = "dice_cancel"
 	DICE_INSERT_RESULT          UserAction = "dice_insert_result"
@@ -265,6 +267,12 @@ type ShowHelpEvent struct {
 
 type CloseHelpEvent struct {
 	BaseEvent
+}
+
+// ====== UPDATE EVENTS ======
+type UpdateAvailableEvent struct {
+	BaseEvent
+	Release *updater.Release
 }
 
 // ====== SESSION SPECIFIC EVENTS ======

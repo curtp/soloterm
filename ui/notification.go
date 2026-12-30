@@ -41,14 +41,17 @@ func NewNotification(container *tview.Flex, pages *tview.Pages, app *tview.Appli
 	return n
 }
 
-// Show displays a notification with the given type and message
+// Show displays a notification with the given type and message using the default duration.
 func (n *Notification) Show(notifType NotificationType, message string) {
-	// Cancel any existing timer
+	n.ShowFor(notifType, message, n.duration)
+}
+
+// ShowFor displays a notification with the given type, message, and a custom duration.
+func (n *Notification) ShowFor(notifType NotificationType, message string, d time.Duration) {
 	if n.timer != nil {
 		n.timer.Stop()
 	}
 
-	// Set color based on type
 	var coloredMessage string
 	switch notifType {
 	case NotificationInfo:
@@ -62,12 +65,9 @@ func (n *Notification) Show(notifType NotificationType, message string) {
 	}
 
 	n.SetText(coloredMessage)
-
-	// Make the notification visible
 	n.show()
 
-	// Auto-hide after duration
-	n.timer = time.AfterFunc(n.duration, func() {
+	n.timer = time.AfterFunc(d, func() {
 		n.app.QueueUpdateDraw(func() {
 			n.hide()
 		})

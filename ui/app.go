@@ -4,6 +4,7 @@ package ui
 
 import (
 	"fmt"
+	"log"
 	"slices"
 	"soloterm/config"
 	"soloterm/database"
@@ -14,28 +15,30 @@ import (
 	"soloterm/domain/snippet"
 	"soloterm/domain/tag"
 	sharedui "soloterm/shared/ui"
+	"soloterm/shared/updater"
+	"time"
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
 
 const (
-	GAME_MODAL_ID        string = "gameModal"
-	TAG_MODAL_ID         string = "tagModal"
-	CHARACTER_MODAL_ID   string = "characterModal"
-	ATTRIBUTE_MODAL_ID   string = "attributeModal"
-	FILE_MODAL_ID        string = "fileModal"
-	CONFIRM_MODAL_ID     string = "confirm"
-	MAIN_PAGE_ID         string = "main"
-	ABOUT_MODAL_ID       string = "about"
-	SESSION_MODAL_ID     string = "sessionModal"
-	HELP_MODAL_ID        string = "helpModal"
-	DICE_MODAL_ID        string = "diceModal"
-	SEARCH_MODAL_ID      string = "searchModal"
-	ORACLE_MODAL_ID      string = "oracleModal"
-	ORACLE_FORM_MODAL_ID   string = "oracleFormModal"
-	SNIPPET_MODAL_ID       string = "snippetModal"
-	SNIPPET_FORM_MODAL_ID  string = "snippetFormModal"
+	GAME_MODAL_ID         string = "gameModal"
+	TAG_MODAL_ID          string = "tagModal"
+	CHARACTER_MODAL_ID    string = "characterModal"
+	ATTRIBUTE_MODAL_ID    string = "attributeModal"
+	FILE_MODAL_ID         string = "fileModal"
+	CONFIRM_MODAL_ID      string = "confirm"
+	MAIN_PAGE_ID          string = "main"
+	ABOUT_MODAL_ID        string = "about"
+	SESSION_MODAL_ID      string = "sessionModal"
+	HELP_MODAL_ID         string = "helpModal"
+	DICE_MODAL_ID         string = "diceModal"
+	SEARCH_MODAL_ID       string = "searchModal"
+	ORACLE_MODAL_ID       string = "oracleModal"
+	ORACLE_FORM_MODAL_ID  string = "oracleFormModal"
+	SNIPPET_MODAL_ID      string = "snippetModal"
+	SNIPPET_FORM_MODAL_ID string = "snippetFormModal"
 )
 
 type AppInfo struct {
@@ -141,15 +144,7 @@ func (a *App) setupUI() {
 
 	// Help modal
 	a.aboutModal = tview.NewModal().
-		SetText("SoloTerm - Solo RPG Session Logger\n\n" +
-			"By Squidhead Games\n" +
-			"https://squidhead-games.itch.io\n\n" +
-			"Version " + a.info.Version + "\n\n" +
-			"Config: " + a.info.ConfigFile + "\n" +
-			"Database: " + a.info.DatabasePath + "\n" +
-			"Log: " + a.info.LogFile + "\n\n" +
-			"Lonelog by Loreseed Workshop\n" +
-			"https://zeruhur.itch.io/lonelog").
+		SetText(a.aboutText(nil)).
 		AddButtons([]string{"Close"}).
 		SetDoneFunc(func(buttonIndex int, buttonLabel string) {
 			a.pages.HidePage(ABOUT_MODAL_ID)
@@ -321,6 +316,52 @@ func (a *App) showAbout() {
 	a.pages.ShowPage(ABOUT_MODAL_ID)
 }
 
+// aboutText builds the text for the about modal. newRelease is nil when the app is up to date.
+func (a *App) aboutText(newRelease *updater.Release) string {
+	versionText := "Version " + a.info.Version + "\n\n"
+	if newRelease != nil {
+		versionText += "Version " + newRelease.Version + " is available\n" + newRelease.URL + "\n\n"
+	}
+
+	return "SoloTerm - Solo RPG Session Logger\n\n" +
+		"By Squidhead Games\n" +
+		"https://squidhead-games.itch.io\n\n" +
+		versionText +
+		"Config: " + a.info.ConfigFile + "\n" +
+		"Database: " + a.info.DatabasePath + "\n" +
+		"Log: " + a.info.LogFile + "\n\n" +
+		"Lonelog by Loreseed Workshop\n" +
+		"https://zeruhur.itch.io/lonelog"
+}
+
+// StartUpdateCheck looks for a newer release in the background and tells the user if there is one.
+func (a *App) StartUpdateCheck(checker *updater.Checker) {
+	go func() {
+		time.Sleep(3 * time.Second)
+		release, err := checker.NewerRelease(a.info.Version)
+		if err != nil {
+			log.Printf("Update check: %v", err)
+			return
+		}
+		if release == nil {
+			return
+		}
+		a.QueueUpdateDraw(func() {
+			a.HandleEvent(&UpdateAvailableEvent{
+				BaseEvent: BaseEvent{action: UPDATE_AVAILABLE},
+				Release:   release,
+			})
+		})
+	}()
+}
+
+func (a *App) handleUpdateAvailable(e *UpdateAvailableEvent) {
+	a.aboutModal.SetText(a.aboutText(e.Release))
+	a.notification.ShowFor(NotificationInfo,
+		fmt.Sprintf("Version %s is available (you have %s). Press F1 for details.", e.Release.Version, a.info.Version),
+		8*time.Second)
+}
+
 func (a *App) handleShowHelp(e *ShowHelpEvent) {
 	a.helpModal.Show(e.Title, e.Text, e.ReturnFocus)
 	a.pages.ShowPage(HELP_MODAL_ID)
@@ -476,6 +517,8 @@ func (a *App) HandleEvent(event Event) {
 		dispatch(event, a.handleFileExportDone)
 	case FILE_FORM_CANCEL:
 		dispatch(event, a.handleFileFormCancelled)
+	case UPDATE_AVAILABLE:
+		dispatch(event, a.handleUpdateAvailable)
 	case DICE_SHOW:
 		dispatch(event, a.handleDiceShow)
 	case DICE_CANCEL:

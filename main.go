@@ -7,10 +7,11 @@ import (
 	"soloterm/config"
 	"soloterm/database"
 	"soloterm/shared/dirs"
+	"soloterm/shared/updater"
 	"soloterm/ui"
 )
 
-const version = "1.2.4.1"
+const version = "1.2.5"
 
 func main() {
 	log.SetOutput(os.Stdout)
@@ -68,6 +69,7 @@ func main() {
 
 	// Create and run the TUI application
 	app := ui.NewApp(db, loadedCfg, info)
+	app.StartUpdateCheck(updater.NewChecker())
 	if err := app.EnableMouse(false).Run(); err != nil {
 		log.SetOutput(os.Stdout)
 		log.Fatal("Application error:", err)
