@@ -57,11 +57,12 @@ var Style = AppStyle{
 	ErrorTextColor:         "pink",   // error labels and dirty indicators
 	SuccessTextColor:       "lime",   // positive result indicators (dice, etc.)
 	NotificationErrorColor: "pink",   // error notification banners
-	// Markdown preview. Use color names since terminals with few colors show similar hex
-	// colors in the same shade.
+	// Markdown preview. Use color names for text since terminals with few colors show similar
+	// hex colors in the same shade.
 	Markdown: sharedui.MarkdownColors{
 		Headings: [6]string{"red", "yellow", "aqua", "fuchsia", "blue", "white"},
 		Code:     "green",
+		Stripe:   "#3a3a3a", // same as inline code; blends into the background with few colors
 	},
 }
 

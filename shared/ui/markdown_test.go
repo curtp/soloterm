@@ -15,6 +15,7 @@ const testWidth, testHeight = 19, 6
 var testColors = MarkdownColors{
 	Headings: [6]string{"red", "yellow", "aqua", "fuchsia", "blue", "white"},
 	Code:     "green",
+	Stripe:   "navy",
 }
 
 // markdownView returns a text view showing the markdown.
@@ -80,6 +81,32 @@ func TestRenderMarkdown_AddsStyling(t *testing.T) {
 	assert.Contains(t, RenderMarkdown("**bold**", 60, testColors), "[::b]bold")
 	assert.Contains(t, RenderMarkdown("## Heading", 60, testColors), "["+testColors.Headings[1]+"::b]Heading")
 	assert.Regexp(t, `\[`+testColors.Code+`:#\w+:\]inline`, RenderMarkdown("some `inline` code", 60, testColors))
+}
+
+func TestRenderMarkdown_StripesTables(t *testing.T) {
+	const table = "| d6 | Result |\n|---|---|\n| 1 | No |\n| 2 | **Yes**, and more too |\n| 3 | Yes |\n| 4 | |\n\nAfter"
+	const width, tableWidth = 16, 16
+	view := markdownView(table, width)
+
+	assert.Equal(t, strings.Join([]string{
+		"d6 Result",
+		"── ─────────────",
+		"1  No",
+		"2  Yes, and more",
+		"   too",
+		"3  Yes",
+		"4",
+		"",
+		"After",
+	}, "\n"), testHelper.DrawText(t, view, width, 12))
+
+	striped := map[int]bool{3: true, 4: true, 6: true} // row 2, which wraps, and row 4
+	for y, row := range testHelper.DrawCells(t, view, width, 12) {
+		for x, cell := range row[:tableWidth] {
+			_, background, _ := cell.Style.Decompose()
+			assert.Equal(t, striped[y], background == tcell.ColorNavy, "row %d, column %d", y, x)
+		}
+	}
 }
 
 func TestRenderMarkdown_ColorsEveryCodeLine(t *testing.T) {
