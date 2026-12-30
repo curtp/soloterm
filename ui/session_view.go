@@ -15,6 +15,8 @@ import (
 type SessionView struct {
 	TextArea      *tview.TextArea
 	textAreaFrame *tview.Frame
+	preview       *tview.TextView // read-only rendered markdown, swapped with TextArea
+	isPreview     bool
 	Form          *SessionForm
 	Modal         *tview.Flex
 	formModal     *sharedui.FormModal
@@ -32,6 +34,11 @@ type SessionView struct {
 // IsNotesMode reports whether the pane is displaying game notes rather than a session.
 func (sv *SessionView) IsNotesMode() bool {
 	return sv.isNotes
+}
+
+// HasContent reports whether a session or the game notes are open in the pane.
+func (sv *SessionView) HasContent() bool {
+	return sv.currentSessionID != nil || sv.IsNotesMode()
 }
 
 const (
@@ -54,6 +61,7 @@ func NewSessionView(app *App, service *session.Service) *SessionView {
 // Setup initializes all session UI components
 func (sv *SessionView) Setup() {
 	sv.setupTextArea()
+	sv.setupPreview()
 	sv.setupModal()
 	sv.setupKeyBindings()
 	sv.setupFocusHandlers()
@@ -85,6 +93,51 @@ func (sv *SessionView) setupTextArea() {
 	sv.textAreaFrame.SetTitle(DEFAULT_SECTION_TITLE).
 		SetTitleAlign(tview.AlignLeft).
 		SetBorder(true)
+}
+
+// setupPreview configures the read-only markdown preview
+func (sv *SessionView) setupPreview() {
+	sv.preview = tview.NewTextView().
+		SetDynamicColors(true).
+		SetWordWrap(true)
+}
+
+// FocusTarget returns the primitive currently shown in the pane: the editor or the preview.
+func (sv *SessionView) FocusTarget() tview.Primitive {
+	if sv.isPreview {
+		return sv.preview
+	}
+	return sv.TextArea
+}
+
+// FocusEditor closes the preview if it is open and moves focus to the editor
+func (sv *SessionView) FocusEditor() {
+	sv.setPreview(false)
+	sv.app.SetFocus(sv.TextArea)
+}
+
+// focusPreview replaces the editor with the rendered markdown and moves focus to it
+func (sv *SessionView) focusPreview() {
+	sv.renderPreview()
+	sv.setPreview(true)
+	sv.app.SetFocus(sv.preview)
+}
+
+// setPreview switches the pane between the preview and the editor
+func (sv *SessionView) setPreview(isPreview bool) {
+	if sv.isPreview == isPreview {
+		return
+	}
+	// tview can't take focus away from a primitive once it's out of the layout
+	sv.textAreaFrame.GetPrimitive().Blur()
+	sv.isPreview = isPreview
+	sv.textAreaFrame.SetPrimitive(sv.FocusTarget())
+	sv.updateTitle()
+}
+
+func (sv *SessionView) renderPreview() {
+	_, _, width, _ := sv.FocusTarget().GetRect()
+	sv.preview.SetText(sharedui.RenderMarkdown(sv.TextArea.GetText(), width, Style.Markdown)).ScrollToBeginning()
 }
 
 // setupModal configures the session form modal
@@ -135,14 +188,19 @@ func (sv *SessionView) setupKeyBindings() {
 			}
 			return nil
 		case tcell.KeyF5:
-			if sv.currentSessionID != nil || sv.IsNotesMode() {
+			if sv.HasContent() {
 				sv.app.Autosave()
 				sv.app.HandleEvent(&SearchShowEvent{
 					BaseEvent: BaseEvent{action: SEARCH_SHOW},
 				})
 			}
+		case tcell.KeyF6:
+			if sv.HasContent() {
+				sv.focusPreview()
+			}
+			return nil
 		case tcell.KeyCtrlT:
-			if sv.currentSessionID != nil || sv.IsNotesMode() {
+			if sv.HasContent() {
 				sv.app.Autosave()
 				sv.app.HandleEvent(&TagShowEvent{
 					BaseEvent: BaseEvent{action: TAG_SHOW},
@@ -163,10 +221,36 @@ func (sv *SessionView) setupKeyBindings() {
 
 		return event
 	})
+
+	sv.preview.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		switch event.Key() {
+		case tcell.KeyF6, tcell.KeyEscape:
+			sv.FocusEditor()
+			return nil
+		case tcell.KeyF12:
+			sv.ShowHelpModal()
+			return nil
+		}
+
+		return event
+	})
 }
 
 // setupFocusHandlers configures focus event handlers
 func (sv *SessionView) setupFocusHandlers() {
+	showFocused := func() { sv.textAreaFrame.SetBorderColor(Style.BorderFocusColor) }
+	showBlurred := func() { sv.textAreaFrame.SetBorderColor(Style.BorderColor) }
+
+	sv.preview.SetFocusFunc(func() {
+		sv.app.updateFooterHelp(helpBar("Preview", []helpEntry{
+			{"PgUp/PgDn/↑/↓", "Scroll"},
+			{"F12", "Help"},
+			{"F6/Esc", "Edit"},
+		}))
+		showFocused()
+	})
+	sv.preview.SetBlurFunc(showBlurred)
+
 	sv.TextArea.SetFocusFunc(func() {
 		if sv.currentSessionID != nil {
 			sv.app.updateFooterHelp(helpBar("Session", []helpEntry{
@@ -177,6 +261,7 @@ func (sv *SessionView) setupFocusHandlers() {
 				{"F3", "Oracle"},
 				{"F4", "Dice"},
 				{"F5", "Search"},
+				{"F6", "Preview"},
 			}))
 		} else if sv.IsNotesMode() {
 			sv.app.updateFooterHelp(helpBar("Notes", []helpEntry{
@@ -184,22 +269,21 @@ func (sv *SessionView) setupFocusHandlers() {
 				{"F12", "Help"},
 				{"Ctrl+T", "Tag"},
 				{"F5", "Search"},
+				{"F6", "Preview"},
 			}))
 		} else {
 			sv.app.updateFooterHelp(helpBar("Session", []helpEntry{
 				{"Ctrl+G", "Go to Games"},
 			}))
 		}
-		sv.textAreaFrame.SetBorderColor(Style.BorderFocusColor)
+		showFocused()
 	})
-
-	sv.TextArea.SetBlurFunc(func() {
-		sv.textAreaFrame.SetBorderColor(Style.BorderColor)
-	})
+	sv.TextArea.SetBlurFunc(showBlurred)
 }
 
 // Reset removes the state of the view
 func (sv *SessionView) Reset() {
+	sv.setPreview(false)
 	sv.currentSessionID = nil
 	sv.currentSession = nil
 	sv.isNotes = false
@@ -212,6 +296,9 @@ func (sv *SessionView) SetText(text string, cursorAtEnd bool) {
 	sv.isLoading = true
 	sv.TextArea.SetText(text, cursorAtEnd)
 	sv.isLoading = false
+	if sv.isPreview {
+		sv.renderPreview()
+	}
 }
 
 // Refresh reloads the session tree from the database and restores selection
@@ -345,7 +432,7 @@ func (sv *SessionView) ShowHelpModal() {
 	sv.app.HandleEvent(&ShowHelpEvent{
 		BaseEvent:   BaseEvent{action: SHOW_HELP},
 		Title:       title,
-		ReturnFocus: sv.TextArea,
+		ReturnFocus: sv.FocusTarget(),
 		Text:        sv.buildHelpText(),
 	})
 }
@@ -369,6 +456,7 @@ func (sv *SessionView) buildHelpText() string {
 	b.WriteString("[yellow]Ctrl-O[white]: Open a text file to import.\n")
 	b.WriteString("[yellow]Ctrl-X[white]: Export to a text file.\n")
 	b.WriteString("[yellow]F5[white]: Search the notes and sessions.\n")
+	b.WriteString("[yellow]F6[white]: Preview the text as formatted Markdown. Press F6 or Esc to go back to editing.\n")
 
 	if !isNotes {
 		b.WriteString("\n[green][:::https://zeruhur.itch.io/lonelog]Lonelog[:::-] https://zeruhur.itch.io/lonelog\n\n")
@@ -451,6 +539,9 @@ func (sv *SessionView) updateTitle() {
 			return
 		}
 		body = tview.Escape(sv.currentSession.GameName) + ": " + tview.Escape(sv.currentSession.Name)
+	}
+	if sv.isPreview {
+		body += " (Preview)"
 	}
 
 	sv.textAreaFrame.SetTitle(" " + prefix + "[::b]" + body + keyHelp + counts)

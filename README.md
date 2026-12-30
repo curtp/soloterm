@@ -19,14 +19,15 @@ To install, see the [Installing](#installing) section below.
 * Snippets for saving frequently used dice rolls and expressions for quick reuse
 * Mouse free navigation
 * Import/Export session logs
+* Preview session logs and notes as formatted Markdown
 
 ## Games
 Games are just a name for adding session logs to. You'll need to add a game before adding logs.
 
 ## Sessions
-Sessions is just a text area where you can type out your log. There's no formatting available here. It's just a simple text editor.
+Sessions is just a text area where you can type out your log. It's a simple text editor, but you can write in Markdown and press F6 to preview it formatted. Press F6 or Esc to go back to editing. This works for the game's Notes too.
 
-You can import/export session logs however, so those who like to use Markdown can still do so. It just won't be formatted in the terminal.
+You can also import/export session logs.
 
 ### Lonelog Tags
 ![Screenshot](docs/using_tags.png?v=1)

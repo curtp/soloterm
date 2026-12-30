@@ -29,7 +29,7 @@ func (a *App) handleOracleCancel(_ *OracleCancelEvent) {
 	if a.oracleView.returnFocus != nil {
 		a.SetFocus(a.oracleView.returnFocus)
 	} else {
-		a.SetFocus(a.sessionView.TextArea)
+		a.sessionView.FocusEditor()
 	}
 }
 

@@ -2,7 +2,7 @@ package ui
 
 func (a *App) handleSearchCancelled(e *SearchCancelledEvent) {
 	a.pages.HidePage(SEARCH_MODAL_ID)
-	a.SetFocus(a.sessionView.TextArea)
+	a.sessionView.FocusEditor()
 }
 
 func (a *App) handleSearchShow(e *SearchShowEvent) {
@@ -36,7 +36,7 @@ func (a *App) handleSearchSelectResult(e *SearchSelectResultEvent) {
 		a.gameView.SelectSession(match.sessionID)
 	}
 
-	a.SetFocus(a.sessionView.TextArea)
+	a.sessionView.FocusEditor()
 
 	// Defer Select to after the TextArea has rendered the new content.
 	// Calling Select immediately after SetText uses stale layout and misplaces

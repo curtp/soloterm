@@ -1,0 +1,104 @@
+package ui
+
+import (
+	testHelper "soloterm/shared/testing"
+	"strings"
+	"testing"
+
+	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
+	"github.com/stretchr/testify/assert"
+)
+
+const testWidth, testHeight = 19, 6
+
+var testColors = MarkdownColors{
+	Headings: [6]string{"red", "yellow", "aqua", "fuchsia", "blue", "white"},
+	Code:     "green",
+}
+
+// markdownView returns a text view showing the markdown.
+func markdownView(source string, width int) *tview.TextView {
+	return tview.NewTextView().
+		SetDynamicColors(true).
+		SetWordWrap(true).
+		SetText(RenderMarkdown(source, width, testColors))
+}
+
+func TestRenderMarkdown(t *testing.T) {
+	tests := []struct {
+		name     string
+		source   string
+		expected string
+	}{
+		{"keeps line breaks", "@ Sneak past\nd: 2d6=9 -> Success\n=> I slip by", "@ Sneak past\nd: 2d6=9 -> Success\n=> I slip by"},
+		{"keeps Windows line breaks", "one\r\ntwo", "one\ntwo"},
+		{"keeps Lonelog tags", "[N:Guard|asleep] [#N:Jonah] [Clock:Alarm 2/6]", "[N:Guard|asleep] [#N:Jonah] [Clock:Alarm 2/6]"},
+		{"keeps text that looks like a color", "[red]door[white]", "[red]door[white]"},
+		{"hides formatting characters", "# Title\n\nI am **bold**", "Title\n\nI am bold"},
+		{"formats lists", "- Rope\n- Torch", "• Rope\n• Torch"},
+		{"keeps code blocks as written", "```\na  *b*\n[c]\n```", "┃ a  *b*\n┃ [c]"},
+		{"keeps line breaks after code on one line", "```code```\n@ Run\n=> Safe", "code\n@ Run\n=> Safe"},
+		{"keeps line breaks after a fence within a fence", "~~~\n```\n~~~\n@ Run\n=> Safe", "┃ ```\n\n@ Run\n=> Safe"},
+		{"handles empty text", "", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.expected, markdownView(tt.source, 60).GetText(true))
+		})
+	}
+}
+
+func TestRenderMarkdown_WrapsBarredText(t *testing.T) {
+	tests := []struct {
+		name     string
+		source   string
+		expected []string
+	}{
+		{"short quote", "> The rain", []string{"┃ The rain"}},
+		{"long quote", "> The rain never stops falling here", []string{"┃ The rain never", "┃ stops falling", "┃ here"}},
+		{"nested quote", "> > The rain never stops", []string{"┃ ┃ The rain never", "┃ ┃ stops"}},
+		{"styled text and tags", "> The **rain never stops** [N:Guard]", []string{"┃ The rain never", "┃ stops [N:Guard]"}},
+		{"several lines", "> The rain never stops\n> Not here", []string{"┃ The rain never", "┃ stops", "┃ Not here"}},
+		{"text after the quote", "> The rain never stops\n\nI run", []string{"┃ The rain never", "┃ stops", "", "I run"}},
+		{"code block", "```\n? Is it safe?\n\n  => No\n```", []string{"┃ ? Is it safe?", "┃", "┃   => No"}},
+		{"long code line", "```\nThe rain never stops\nd: 1\n```", []string{"┃ The rain never", "┃ stops", "┃ d: 1"}},
+		{"code block in a quote", "> ```\n> The rain never stops\n> ```", []string{"┃ ┃ The rain never", "┃ ┃ stops"}},
+		{"code block in a list", "- Item\n\n  ```\n  The rain never stops\n  ```", []string{"• Item", "  ┃ The rain never", "  ┃ stops"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			text := testHelper.DrawText(t, markdownView(tt.source, testWidth), testWidth, testHeight)
+			assert.Equal(t, strings.Join(tt.expected, "\n"), text)
+		})
+	}
+}
+
+func TestRenderMarkdown_AddsStyling(t *testing.T) {
+	assert.Contains(t, RenderMarkdown("**bold**", 60, testColors), "[::b]bold")
+	assert.Contains(t, RenderMarkdown("## Heading", 60, testColors), "["+testColors.Headings[1]+"::b]Heading")
+	assert.Regexp(t, `\[`+testColors.Code+`:#\w+:\]inline`, RenderMarkdown("some `inline` code", 60, testColors))
+}
+
+func TestRenderMarkdown_ColorsEveryCodeLine(t *testing.T) {
+	// first is the column where the code's own bar is
+	for _, tt := range []struct {
+		name, source string
+		first        int
+	}{
+		{"on its own", "```\nThe rain never stops\nd: 1\n```", 0},
+		{"in a quote", "> ```\n> The rain never stops\n> d: 1\n> ```", 2},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rows := testHelper.DrawCells(t, markdownView(tt.source, testWidth), testWidth, testHeight)
+			for y, row := range rows[:3] {
+				for _, x := range []int{tt.first, tt.first + 2} { // the bar and the first letter
+					color, _, _ := row[x].Style.Decompose()
+					assert.Equal(t, tcell.GetColor(testColors.Code), color, "row %d, column %d", y, x)
+				}
+			}
+		})
+	}
+}

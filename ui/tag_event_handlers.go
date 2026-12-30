@@ -3,7 +3,7 @@ package ui
 func (a *App) handleTagSelected(e *TagSelectedEvent) {
 	a.pages.HidePage(TAG_MODAL_ID)
 	a.sessionView.InsertAtCursor(e.TagType.Template)
-	a.SetFocus(a.sessionView.TextArea)
+	a.sessionView.FocusEditor()
 }
 
 func (a *App) handleTagCancelled(e *TagCancelledEvent) {

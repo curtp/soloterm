@@ -1,6 +1,8 @@
 package ui
 
 import (
+	sharedui "soloterm/shared/ui"
+
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
@@ -23,6 +25,7 @@ type AppStyle struct {
 	ErrorTextColor         string
 	SuccessTextColor       string
 	NotificationErrorColor string
+	Markdown               sharedui.MarkdownColors
 }
 
 // Style is the global style for the application.
@@ -54,6 +57,12 @@ var Style = AppStyle{
 	ErrorTextColor:         "pink",   // error labels and dirty indicators
 	SuccessTextColor:       "lime",   // positive result indicators (dice, etc.)
 	NotificationErrorColor: "pink",   // error notification banners
+	// Markdown preview. Use color names since terminals with few colors show similar hex
+	// colors in the same shade.
+	Markdown: sharedui.MarkdownColors{
+		Headings: [6]string{"red", "yellow", "aqua", "fuchsia", "blue", "white"},
+		Code:     "green",
+	},
 }
 
 // Apply syncs Style.Theme to tview.Styles so all primitives pick up the defaults.

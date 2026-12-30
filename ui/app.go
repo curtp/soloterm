@@ -223,7 +223,8 @@ func (a *App) SetModalHelpMessage(form sharedui.DataForm) {
 
 func (a *App) setupKeyBindings() {
 	a.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
-		switchable := []tview.Primitive{a.gameView.Tree, a.sessionView.TextArea, a.characterView.CharTree, a.attributeView.Table}
+		sessionPane := a.sessionView.FocusTarget()
+		switchable := []tview.Primitive{a.gameView.Tree, sessionPane, a.characterView.CharTree, a.attributeView.Table}
 		switch event.Key() {
 		case tcell.KeyCtrlP:
 			if !a.isPageVisible(ORACLE_MODAL_ID) {
@@ -262,7 +263,7 @@ func (a *App) setupKeyBindings() {
 			}
 		case tcell.KeyCtrlL:
 			if slices.Contains(switchable, a.GetFocus()) {
-				a.SetFocus(a.sessionView.TextArea)
+				a.SetFocus(sessionPane)
 				return nil
 			}
 		case tcell.KeyF1:
@@ -274,9 +275,9 @@ func (a *App) setupKeyBindings() {
 			currentFocus := a.GetFocus()
 			switch currentFocus {
 			case a.gameView.Tree:
-				a.SetFocus(a.sessionView.TextArea)
+				a.SetFocus(sessionPane)
 				return nil
-			case a.sessionView.TextArea:
+			case sessionPane:
 				a.SetFocus(a.characterView.CharTree)
 				return nil
 			case a.characterView.CharTree:
@@ -294,11 +295,11 @@ func (a *App) setupKeyBindings() {
 			case a.gameView.Tree:
 				a.SetFocus(a.attributeView.Table)
 				return nil
-			case a.sessionView.TextArea:
+			case sessionPane:
 				a.SetFocus(a.gameView.Tree)
 				return nil
 			case a.characterView.CharTree:
-				a.SetFocus(a.sessionView.TextArea)
+				a.SetFocus(sessionPane)
 				return nil
 			case a.attributeView.Table:
 				a.SetFocus(a.characterView.CharTree)

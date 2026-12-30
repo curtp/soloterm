@@ -1,8 +1,9 @@
 module soloterm
 
-go 1.25.5
+go 1.25.8
 
 require (
+	github.com/buchenberg/tviewmd v0.4.1
 	github.com/gdamore/tcell/v2 v2.8.1
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/justinian/dice v1.0.3
@@ -20,6 +21,7 @@ require (
 	github.com/mpvl/textutil v0.1.0 // indirect
 	github.com/pmezard/go-difflib v1.0.0 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
+	github.com/yuin/goldmark v1.7.8 // indirect
 	golang.org/x/term v0.28.0 // indirect
 	golang.org/x/text v0.21.0 // indirect
 )

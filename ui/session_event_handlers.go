@@ -55,7 +55,7 @@ func (a *App) handleSessionSaved(e *SessionSavedEvent) {
 	a.sessionView.SelectSession(e.Session.ID)
 	a.gameView.Refresh()
 	a.gameView.SelectSession(e.Session.ID)
-	a.SetFocus(a.sessionView.TextArea)
+	a.sessionView.FocusEditor()
 	a.notification.ShowSuccess("Session saved successfully")
 }
 
@@ -116,14 +116,14 @@ func (a *App) handleSessionDeleteFailed(e *SessionDeleteFailedEvent) {
 }
 
 func (a *App) handleSessionShowImport(_ *SessionShowImportEvent) {
-	if a.sessionView.currentSessionID == nil && !a.sessionView.IsNotesMode() {
+	if !a.sessionView.HasContent() {
 		return
 	}
 	a.fileView.ShowImport(a.sessionView, a.sessionView.TextArea)
 }
 
 func (a *App) handleSessionShowExport(_ *SessionShowExportEvent) {
-	if a.sessionView.currentSessionID == nil && !a.sessionView.IsNotesMode() {
+	if !a.sessionView.HasContent() {
 		return
 	}
 	a.fileView.ShowExport(a.sessionView, a.sessionView.TextArea)

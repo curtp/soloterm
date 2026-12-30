@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"strings"
 	"testing"
 
 	// Blank imports to trigger init() migration registration
@@ -10,9 +9,7 @@ import (
 	testHelper "soloterm/shared/testing"
 	"soloterm/shared/updater"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestGameView_Navigate(t *testing.T) {
@@ -74,39 +71,22 @@ func TestGameView_ShowAbout(t *testing.T) {
 	assert.False(t, app.isPageVisible(ABOUT_MODAL_ID), "Expected about modal to be hidden")
 }
 
-// screenText draws the whole app on a terminal of the given width and returns what the user sees.
-func screenText(t *testing.T, app *App, width int) string {
+// Terminal sizes. The about modal wraps links at the standard width.
+const standardWidth, wideWidth, screenHeight = 80, 160, 40
+
+// screenText draws the whole app on a wide terminal and returns what the user sees.
+func screenText(t *testing.T, app *App) string {
 	t.Helper()
-	const height = 40
-
-	screen := tcell.NewSimulationScreen("UTF-8")
-	require.NoError(t, screen.Init())
-	defer screen.Fini()
-	screen.SetSize(width, height)
-
-	app.rootFlex.SetRect(0, 0, width, height)
-	app.rootFlex.Draw(screen)
-	screen.Show()
-
-	var b strings.Builder
-	cells, _, _ := screen.GetContents()
-	for i, cell := range cells {
-		if i > 0 && i%width == 0 {
-			b.WriteByte('\n')
-		}
-		b.WriteString(string(cell.Runes))
-	}
-	return b.String()
+	return testHelper.DrawText(t, app.rootFlex, wideWidth, screenHeight)
 }
 
 func TestApp_UpdateAvailable(t *testing.T) {
 	app := setupTestApp(t)
 	app.info.Version = "1.2.5"
-	const standardWidth, wideWidth = 80, 160 // the about modal wraps links on narrow terminals
 
 	// Nothing is mentioned until a newer release is found
 	testHelper.SimulateF1(app.Application)
-	assert.NotContains(t, screenText(t, app, wideWidth), "is available")
+	assert.NotContains(t, screenText(t, app), "is available")
 	testHelper.SimulateEscape(app.aboutModal, app.Application)
 
 	app.HandleEvent(&UpdateAvailableEvent{
@@ -115,12 +95,12 @@ func TestApp_UpdateAvailable(t *testing.T) {
 	})
 
 	// The whole notice fits on a standard 80 column terminal
-	assert.Contains(t, screenText(t, app, standardWidth), "Version 1.2.6 is available (you have 1.2.5). Press F1 for details.")
+	assert.Contains(t, testHelper.DrawText(t, app.rootFlex, standardWidth, screenHeight), "Version 1.2.6 is available (you have 1.2.5). Press F1 for details.")
 
 	// The details remain in the about modal after the notice is gone
 	app.notification.hide()
 	testHelper.SimulateF1(app.Application)
-	about := screenText(t, app, wideWidth)
+	about := screenText(t, app)
 	assert.Contains(t, about, "Version 1.2.6 is available")
 	assert.Contains(t, about, "https://example.com/releases")
 }
