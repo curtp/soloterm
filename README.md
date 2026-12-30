@@ -96,6 +96,27 @@ The roller will then pick an entry from the table.
 
 You can include a table with other dice or lists and the roller will select an entry from it.
 
+#### Sub-Tables
+A table entry can include other tables. Put the name of the table in brackets and the roller will pick an entry from it. For example, say you have these three tables:
+
+| Encounter | NPC | Mood |
+|-----------|-----|------|
+| A [Mood] [NPC] blocks the road | Guard | Nervous |
+| You hear a [NPC] nearby | Merchant | Angry |
+
+Rolling on `@Encounter` could give you:
+
+```
+A [Nervous] [Merchant] blocks the road
+```
+
+The brackets stay in the result so you can see which parts were rolled.
+
+* Upper and lower case don't matter, so `[npc]` works too.
+* If tables in different categories share a name, include the category, like `[People/NPC]`. Otherwise the roller picks from all of them.
+* The entries in a sub-table can include other tables as well, up to five levels deep.
+* If there's no table with that name, the text is left as you typed it. This means you can still use Lonelog tags in your tables.
+
 ### Roll Snippets
 ![Screenshot](docs/snippets.png)
 
