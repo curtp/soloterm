@@ -158,6 +158,16 @@ Go to the [Releases](https://github.com/curtp/soloterm/releases) page and downlo
 
 Not sure which Mac you have? Apple menu → About This Mac. If it says Apple M1/M2/M3, download the ARM build. If it says Intel Core, download the x86_64 build.
 
+### Check the download (optional)
+
+To make sure the file wasn't damaged or changed on the way, compare its checksum with the `sha256` value GitHub shows next to it on the Releases page:
+
+```bash
+shasum -a 256 soloterm_Darwin_arm64   # replace with your downloaded filename
+```
+
+On Windows, run `Get-FileHash <file>` in PowerShell.
+
 ## 2. Make it executable (macOS / Linux only)
 
 Open a terminal in the folder where you downloaded the file and run:
@@ -267,7 +277,7 @@ If you set the `DB_PATH` environment variable to a full file path, that takes pr
 
 # Running From Source
 
-You can use Docker, or install [Go](https://go.dev/dl/) 1.25.8 or newer.
+You can use Docker, or install [Go](https://go.dev/dl/) 1.26.12 or newer.
 
 ## With Docker
 

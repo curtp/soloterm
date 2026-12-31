@@ -90,7 +90,7 @@ func TestService_GetByID(t *testing.T) {
 
 		// Verify: Retrieved game matches
 		if retrieved.ID != gameId {
-			t.Errorf("Expected ID %q, got %q", gameId, retrieved.ID)
+			t.Errorf("Expected ID %d, got %d", gameId, retrieved.ID)
 		}
 		if retrieved.Name != "Test Game" {
 			t.Errorf("Expected name 'Test Game', got %q", retrieved.Name)

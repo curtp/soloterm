@@ -536,6 +536,12 @@ func (cv *CharacterView) OpenFullSheet() {
 		return
 	}
 
+	// It's checked when saved, but the database may have come from someone else
+	if char.Validate().HasError("full sheet") {
+		cv.app.notification.ShowWarning("The full sheet link isn't valid. Edit the character to fix it.")
+		return
+	}
+
 	cv.app.HandleEvent(&CharacterOpenFullSheetEvent{
 		BaseEvent: BaseEvent{action: CHARACTER_OPEN_FULL_SHEET},
 		Character: char,

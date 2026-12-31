@@ -1,5 +1,5 @@
 # Use the official Go image as base
-FROM golang:1.25.14
+FROM golang:1.26.12
 
 # Install nano text editor, curl, and Node.js (required for Claude Code)
 RUN apt-get update && apt-get install -y \

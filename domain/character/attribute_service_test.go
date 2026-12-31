@@ -84,7 +84,7 @@ func TestAttributeService_GetByID(t *testing.T) {
 		}
 
 		if retrieved.ID != attr.ID {
-			t.Errorf("Expected ID %q, got %q", attr.ID, retrieved.ID)
+			t.Errorf("Expected ID %d, got %d", attr.ID, retrieved.ID)
 		}
 		if retrieved.Name != "Health: Max" {
 			t.Errorf("Expected name 'Health: Max', got %q", retrieved.Name)

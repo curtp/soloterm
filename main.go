@@ -37,7 +37,7 @@ func main() {
 
 	// Setup logging to file
 	logPath := filepath.Join(dataDir, "soloterm.log")
-	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
 	if err != nil {
 		log.Fatal("Failed to open log file: ", err)
 	}

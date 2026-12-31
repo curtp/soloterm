@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"soloterm/config"
+	"strings"
 	"testing"
 
 	// Blank imports to trigger init() migration registration
@@ -9,7 +11,9 @@ import (
 	testHelper "soloterm/shared/testing"
 	"soloterm/shared/updater"
 
+	"github.com/gdamore/tcell/v2"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestGameView_Navigate(t *testing.T) {
@@ -103,4 +107,47 @@ func TestApp_UpdateAvailable(t *testing.T) {
 	about := screenText(t, app)
 	assert.Contains(t, about, "Version 1.2.6 is available")
 	assert.Contains(t, about, "https://example.com/releases")
+}
+
+func TestApp_HidesTerminalCommandsInText(t *testing.T) {
+	const command = "\x1b]52;c;SGVsbG8=\x07" // changes the clipboard in some terminals
+	app := setupTestApp(t)
+	screen := tcell.NewSimulationScreen("UTF-8")
+	app.SetScreen(screen)
+	screen.SetSize(wideWidth, screenHeight)
+	g := createGame(t, app, "Test Game")
+	openSession(t, app, g.ID, "Session One", "Before"+command+"After caf\u0065\u0301 日本")
+	createCharacter(t, app, "Kimura"+command)
+
+	app.ForceDraw()
+
+	cells, _, _ := screen.GetContents()
+	var text strings.Builder
+	for _, cell := range cells {
+		text.WriteString(string(cell.Runes))
+	}
+	assert.NotContains(t, text.String(), "\x1b")
+	assert.NotContains(t, text.String(), "\x07")
+	assert.Contains(t, text.String(), "Before")
+	assert.Contains(t, text.String(), "caf\u0065\u0301", "Accents should be kept")
+	assert.Contains(t, text.String(), "日", "Wide characters should be kept")
+	assert.Contains(t, app.sessionView.TextArea.GetText(), command, "The user's text isn't changed")
+}
+
+func TestCharacterView_DoesNotOpenInvalidFullSheet(t *testing.T) {
+	db := testHelper.SetupTestDB(t)
+	t.Cleanup(func() { testHelper.TeardownTestDB(t, db) })
+	app := NewApp(db, &config.Config{}, AppInfo{})
+	app.openURL = func(url string) error {
+		t.Errorf("opened %s", url)
+		return nil
+	}
+	createCharacter(t, app, "Kimura")
+	// Saved by something other than the app
+	_, err := db.Connection.Exec("UPDATE characters SET sheet_url = 'file:///etc/passwd'")
+	require.NoError(t, err)
+
+	testHelper.SimulateRune(app.rootFlex, app.Application, 'o')
+
+	assert.Contains(t, screenText(t, app), "The full sheet link isn't valid")
 }

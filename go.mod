@@ -1,6 +1,6 @@
 module soloterm
 
-go 1.25.8
+go 1.26.12
 
 require (
 	github.com/buchenberg/tviewmd v0.4.1

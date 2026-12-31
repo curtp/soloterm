@@ -138,7 +138,7 @@ func (c *Config) save() error {
 
 ` + string(data)
 
-	if err := os.WriteFile(c.FullFilePath, []byte(yamlWithComments), 0644); err != nil {
+	if err := os.WriteFile(c.FullFilePath, []byte(yamlWithComments), 0600); err != nil {
 		return fmt.Errorf("failed to write config file: %w", err)
 	}
 

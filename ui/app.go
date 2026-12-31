@@ -198,6 +198,7 @@ func (a *App) setupUI() {
 		AddItem(a.notificationFlex, 0, 1, true)
 
 	a.SetRoot(a.rootFlex, true).SetFocus(a.gameView.Tree)
+	a.SetAfterDrawFunc(sharedui.HideControlCodes)
 	a.setupKeyBindings()
 
 	// Load initial game data

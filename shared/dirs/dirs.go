@@ -75,7 +75,7 @@ func userDataDir() (string, error) {
 
 // ensureDir creates the directory if it doesn't exist and returns the path.
 func ensureDir(dir string) (string, error) {
-	if err := os.MkdirAll(dir, 0755); err != nil {
+	if err := os.MkdirAll(dir, 0700); err != nil {
 		return "", fmt.Errorf("failed to create directory %s: %w", dir, err)
 	}
 	return dir, nil

@@ -55,6 +55,15 @@ func Setup(path string) (*DBStore, error) {
 func connectWithPath(dbPath string) (*DBStore, error) {
 	dbStore := DBStore{}
 
+	// Create the file before SQLite does, so only the user can read it
+	if dbPath != ":memory:" {
+		file, err := os.OpenFile(dbPath, os.O_CREATE|os.O_RDWR, 0600)
+		if err != nil {
+			return nil, err
+		}
+		file.Close()
+	}
+
 	db, err := sqlx.Connect("sqlite", dbPath)
 	if err != nil {
 		return nil, err

@@ -103,7 +103,7 @@ func TestCharacterRepository_GetByID(t *testing.T) {
 
 		// Verify: Retrieved character matches
 		if retrieved.ID != characterId {
-			t.Errorf("Expected ID %q, got %q", characterId, retrieved.ID)
+			t.Errorf("Expected ID %d, got %d", characterId, retrieved.ID)
 		}
 		if retrieved.Name != "Test Character" {
 			t.Errorf("Expected name 'Test Character', got %q", retrieved.Name)
