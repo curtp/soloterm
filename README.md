@@ -52,6 +52,9 @@ See the [Configuration](#configuration) section for full details.
 
 Separate from sessions is a notes section. Notes are for tracking things that live on beyond sessions, like key NPCs, adventure hooks, locations.
 
+As with logs, you can use Markdown in the notes. Pressing F6 will enter preview mode.
+![Screenshot](docs/notes_screen_preview.png)
+
 ## Searching
 ![Screenshot](docs/search.png)
 
