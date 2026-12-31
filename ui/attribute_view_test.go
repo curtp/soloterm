@@ -319,11 +319,11 @@ func TestAttributeView_HelpExplainsHowToCreateASection(t *testing.T) {
 	testHelper.SimulateRune(app.attributeView.Table, app.Application, 'n')
 	assert.Contains(t, visibleHelp(), "Name: What to track (e.g., HP, Strength), or the name of a new section (e.g., Stats, Gear)")
 	testHelper.SimulateKey(app.attributeView.Form, app.Application, tcell.KeyTab)
-	assert.Contains(t, visibleHelp(), "Value: The current value (e.g., 18, 50/100, +5). Leave blank for a section name.")
+	assert.Contains(t, visibleHelp(), "Value: The current value (e.g., 18, 50/100, +5). Can be left blank.")
 	testHelper.SimulateKey(app.attributeView.Form, app.Application, tcell.KeyTab)
 	assert.Contains(t, visibleHelp(), `Section: The section to add this entry to. Pick "- New -" to start a new section with this entry, or to keep it on its own.`)
 
-	// Section name with no value, then an entry, which is added to that section by default
+	// A section, then an entry, which is added to that section by default
 	app.attributeView.Form.nameField.SetText("Stats")
 	testHelper.SimulateKey(app.attributeView.Form, app.Application, tcell.KeyCtrlS)
 	testHelper.SimulateRune(app.attributeView.Table, app.Application, 'n')

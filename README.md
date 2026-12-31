@@ -69,7 +69,7 @@ To create a section, like "Skills" with "Swordmaster" in it:
 1. Press **n** in the character sheet to add an entry. Enter `Skills` for the name, leave the value blank, pick `- New -` for the section, and save.
 2. Press **n** again. Enter `Swordmaster` for the name and leave the value blank, make sure `Skills` is picked for the section, and save.
 
-Stats is underlined as a section header once it has an entry in it.
+Skills is underlined as a section header once it has an entry in it. Values are optional, and a section can have one too, like `Strength` with a value of `d6`.
 
 It's recommended to track only simple things here. It's not a rich character sheet by any means.
 

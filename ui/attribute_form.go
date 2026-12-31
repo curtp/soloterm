@@ -95,7 +95,7 @@ func (af *AttributeForm) setupFieldFocusHandlers() {
 	af.nameField.SetFocusFunc(af.showNameHelp)
 
 	af.valueField.SetFocusFunc(func() {
-		af.showHelp("Value", "The current value (e.g., 18, 50/100, +5). Leave blank for a section name.")
+		af.showHelp("Value", "The current value (e.g., 18, 50/100, +5). Can be left blank.")
 	})
 
 	af.groupDropDown.SetFocusFunc(func() {
