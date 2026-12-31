@@ -1,6 +1,9 @@
 package browser
 
 import (
+	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -33,6 +36,35 @@ func TestCommand(t *testing.T) {
 			}
 			require.NoError(t, err)
 			assert.Equal(t, tt.expected, cmd.Args)
+		})
+	}
+}
+
+func TestOpen(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses shell scripts to stand in for the system's command")
+	}
+	tests := []struct {
+		name   string
+		script string
+		fails  bool
+	}{
+		{"opens", "exit 0", false},
+		{"fails to open", "exit 3", true},
+		{"keeps running with the browser", "exec sleep 5", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			for _, name := range []string{"open", "xdg-open"} {
+				require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"+tt.script+"\n"), 0755))
+			}
+			t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+			t.Setenv("DISPLAY", ":0")
+			t.Setenv("SSH_CONNECTION", "")
+
+			assert.Equal(t, tt.fails, Open("https://example.com") != nil)
 		})
 	}
 }

@@ -2,9 +2,11 @@
 package character
 
 import (
-	"net/url"
+	"regexp"
 	"soloterm/shared/validation"
+	"strings"
 	"time"
+	"unicode"
 )
 
 const (
@@ -18,6 +20,8 @@ const (
 	MaxSpeciesLength  = 50
 	MaxSheetURLLength = 500
 )
+
+var webAddressRegex = regexp.MustCompile(`^https?://[^/]`)
 
 // Character represents a character in the system
 type Character struct {
@@ -53,13 +57,13 @@ func (c *Character) Validate() *validation.Validator {
 	v.Check("role", len(c.Role) >= MinRoleLength && len(c.Role) <= MaxRoleLength, "must be between %d and %d characters", MinRoleLength, MaxRoleLength)
 	v.Check("species", c.Species != "", "is required")
 	v.Check("species", len(c.Species) >= MinSpeciesLength && len(c.Species) <= MaxSpeciesLength, "must be between %d and %d characters", MinSpeciesLength, MaxSpeciesLength)
-	v.Check("full sheet", c.SheetURL == "" || isWebAddress(c.SheetURL), "must start with http:// or https://")
+	v.Check("full sheet", c.SheetURL == "" || webAddressRegex.MatchString(c.SheetURL), "must start with http:// or https://")
+	v.Check("full sheet", !strings.ContainsFunc(c.SheetURL, isSpaceOrControl), "cannot contain spaces")
 	v.Check("full sheet", len(c.SheetURL) <= MaxSheetURLLength, "must be at most %d characters", MaxSheetURLLength)
 
 	return v
 }
 
-func isWebAddress(address string) bool {
-	u, err := url.Parse(address)
-	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
+func isSpaceOrControl(r rune) bool {
+	return unicode.IsSpace(r) || unicode.IsControl(r)
 }

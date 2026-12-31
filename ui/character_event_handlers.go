@@ -97,7 +97,7 @@ func (a *App) handleCharacterShowEdit(e *CharacterShowEditEvent) {
 	a.SetFocus(a.characterView.Form)
 }
 
-func (a *App) handleCharacterOpenSheet(e *CharacterOpenSheetEvent) {
+func (a *App) handleCharacterOpenFullSheet(e *CharacterOpenFullSheetEvent) {
 	if err := a.openURL(e.Character.SheetURL); err != nil {
 		log.Printf("Open full sheet: %v", err)
 		a.printURL(e.Character.SheetURL)

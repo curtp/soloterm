@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	syslog "log"
 	"maps"
 	"slices"
@@ -349,17 +350,24 @@ func (cv *CharacterView) RefreshDisplay() {
 
 // displayCharacterInfo displays character information in the character info view
 func (cv *CharacterView) displayCharacterInfo(char *character.Character) {
-	charInfo := "[aqua::b]" + char.Name + "[-::-]\n"
-	charInfo += "[" + Style.HelpKeyTextColor + "::bi]      System:[white::-] " + tview.Escape(char.System) + "\n"
-	charInfo += "[" + Style.HelpKeyTextColor + "::bi]  Role/Class:[white::-] " + tview.Escape(char.Role) + "\n"
-	charInfo += "[" + Style.HelpKeyTextColor + "::bi]Species/Race:[white::-] " + tview.Escape(char.Species)
-	if char.SheetURL != "" {
-		charInfo += "\n[" + Style.HelpKeyTextColor + "::bi]  Full Sheet:[white::-] " + linkURLs(tview.Escape(char.SheetURL))
+	lines := []string{
+		"[" + Style.ContextLabelTextColor + "::b]" + tview.Escape(char.Name) + "[-::-]",
+		characterInfoLine("System", tview.Escape(char.System)),
+		characterInfoLine("Role/Class", tview.Escape(char.Role)),
+		characterInfoLine("Species/Race", tview.Escape(char.Species)),
 	}
-	cv.InfoView.SetText(charInfo)
+	if char.SheetURL != "" {
+		lines = append(lines, characterInfoLine("Full Sheet", sharedui.LinkURLs(char.SheetURL)))
+	}
+	cv.InfoView.SetText(strings.Join(lines, "\n"))
 
 	// Resize the info to fit, leaving the rest of the pane for the attributes
-	cv.charDetails.ResizeItem(cv.InfoView, strings.Count(charInfo, "\n")+1, 0)
+	cv.charDetails.ResizeItem(cv.InfoView, len(lines), 0)
+}
+
+// characterInfoLine formats a line of character info, with the labels lined up on the right.
+func characterInfoLine(label, value string) string {
+	return fmt.Sprintf("[%s::bi]%13s[%s::-] %s", Style.HelpKeyTextColor, label+":", Style.NormalTextColor, value)
 }
 
 func (cv *CharacterView) GetSelectedCharacter() *character.Character {
@@ -528,8 +536,8 @@ func (cv *CharacterView) OpenFullSheet() {
 		return
 	}
 
-	cv.app.HandleEvent(&CharacterOpenSheetEvent{
-		BaseEvent: BaseEvent{action: CHARACTER_OPEN_SHEET},
+	cv.app.HandleEvent(&CharacterOpenFullSheetEvent{
+		BaseEvent: BaseEvent{action: CHARACTER_OPEN_FULL_SHEET},
 		Character: char,
 	})
 }

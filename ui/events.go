@@ -34,7 +34,7 @@ const (
 	CHARACTER_CANCEL            UserAction = "character_cancel"
 	CHARACTER_SHOW_NEW          UserAction = "character_show_new"
 	CHARACTER_SHOW_EDIT         UserAction = "character_show_edit"
-	CHARACTER_OPEN_SHEET        UserAction = "character_open_sheet"
+	CHARACTER_OPEN_FULL_SHEET   UserAction = "character_open_full_sheet"
 	ATTRIBUTE_SAVED             UserAction = "attribute_saved"
 	ATTRIBUTE_DELETED           UserAction = "attribute_deleted"
 	ATTRIBUTE_DELETE_CONFIRM    UserAction = "attribute_delete_confirm"
@@ -202,7 +202,7 @@ type CharacterShowEditEvent struct {
 	Character *character.Character
 }
 
-type CharacterOpenSheetEvent struct {
+type CharacterOpenFullSheetEvent struct {
 	BaseEvent
 	Character *character.Character
 }

@@ -483,8 +483,8 @@ func (a *App) HandleEvent(event Event) {
 		dispatch(event, a.handleCharacterShowNew)
 	case CHARACTER_SHOW_EDIT:
 		dispatch(event, a.handleCharacterShowEdit)
-	case CHARACTER_OPEN_SHEET:
-		dispatch(event, a.handleCharacterOpenSheet)
+	case CHARACTER_OPEN_FULL_SHEET:
+		dispatch(event, a.handleCharacterOpenFullSheet)
 	case ATTRIBUTE_SAVED:
 		dispatch(event, a.handleAttributeSaved)
 	case ATTRIBUTE_CANCEL:

@@ -3,17 +3,21 @@ package browser
 
 import (
 	"errors"
-	"log"
 	"os"
 	"os/exec"
 	"runtime"
+	"time"
 )
 
 // errNoBrowser is returned when a browser would open somewhere the user can't see it, if at all.
 var errNoBrowser = errors.New("no browser available")
 
+// failTimeout is how long to wait for the command to fail. Some systems keep it running as
+// long as the browser is open, so it has worked if it's still running after this.
+const failTimeout = time.Second
+
 // Open shows the web page in the user's default browser. It returns an error if there's
-// no browser to open, such as in a container or over SSH.
+// no browser to open, such as in a container or over SSH, or if it fails to open.
 func Open(url string) error {
 	cmd, err := command(runtime.GOOS, os.Getenv, url)
 	if err != nil {
@@ -22,13 +26,18 @@ func Open(url string) error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	// Some systems keep the command running as long as the browser, so don't wait for it here
-	go func() {
-		if err := cmd.Wait(); err != nil {
-			log.Printf("Open browser: %v", err)
+
+	result := make(chan error, 1)
+	go func() { result <- cmd.Wait() }()
+	select {
+	case err := <-result:
+		if runtime.GOOS == "windows" {
+			return nil // rundll32's exit status isn't a reliable sign of failure
 		}
-	}()
-	return nil
+		return err
+	case <-time.After(failTimeout):
+		return nil
+	}
 }
 
 // command returns the operating system's command for opening a web page.

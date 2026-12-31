@@ -313,7 +313,7 @@ const sheetURL = "https://example.com/characters/193"
 func setSheetURL(app *App, url string) {
 	app.SetFocus(app.characterView.CharTree)
 	testHelper.SimulateRune(app.characterView.CharTree, app.Application, 'e')
-	app.characterView.Form.sheetField.SetText(url)
+	app.characterView.Form.fullSheetField.SetText(url)
 	testHelper.SimulateKey(app.characterView.Form, app.Application, tcell.KeyCtrlS)
 }
 
@@ -403,6 +403,13 @@ func TestCharacterView_HeaderShowsFullSheetOnlyWithLink(t *testing.T) {
 
 	setSheetURL(app, "")
 	assert.Equal(t, withoutLink, sheetLines(60))
+}
+
+func TestCharacterView_HeaderShowsBracketsInName(t *testing.T) {
+	app := setupTestApp(t)
+	createCharacter(t, app, "Kimura [dead]")
+
+	assert.Contains(t, testHelper.DrawText(t, app.characterView.CharPane, 40, 12), "Kimura [dead]")
 }
 
 func TestCharacterView_FooterShowsFullSheetOnlyWithLink(t *testing.T) {

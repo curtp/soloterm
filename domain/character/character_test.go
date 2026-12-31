@@ -289,10 +289,13 @@ func TestCharacter_SheetURLValidation(t *testing.T) {
 		{"blank", "", true},
 		{"https", "https://play.squidhead.games/characters/193", true},
 		{"http", "http://localhost:3000/characters/193", true},
+		{"percent sign", "https://example.com/100%", true},
 		{"max length", prefix + strings.Repeat("a", MaxSheetURLLength-len(prefix)), true},
 		{"over max length", prefix + strings.Repeat("a", MaxSheetURLLength-len(prefix)+1), false},
 		{"no scheme", "play.squidhead.games/characters/193", false},
 		{"no host", "https://", false},
+		{"space in the address", "https://example.com/my sheet", false},
+		{"terminal control character", "https://example.com/\x1b[2J", false},
 		{"a local file", "file:///etc/passwd", false},
 		{"a command option", "-a Calculator", false},
 	}

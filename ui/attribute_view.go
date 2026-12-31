@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"regexp"
 	"slices"
 	"soloterm/domain/character"
 	sharedui "soloterm/shared/ui"
@@ -10,15 +9,6 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
-
-// urlRegex matches web addresses, leaving out punctuation that ends a sentence.
-var urlRegex = regexp.MustCompile(`https?://[^\s\[\]]*[^\s\[\].,;:!?]`)
-
-// linkURLs turns the web addresses in the text into terminal links. The terminal gets the
-// whole address, so it can be opened even when only part of it fits on the screen.
-func linkURLs(text string) string {
-	return urlRegex.ReplaceAllString(text, "[::u:$0]$0[::U:-]")
-}
 
 // AttributeView provides attribute UI operations
 type AttributeView struct {
@@ -175,7 +165,7 @@ func (av *AttributeView) LoadAndDisplay(characterID int64) {
 			SetTextColor(tcell.ColorWhite).
 			SetAlign(tview.AlignLeft).
 			SetExpansion(0))
-		av.Table.SetCell(row, 1, tview.NewTableCell(linkURLs(tview.Escape(attr.Value))).
+		av.Table.SetCell(row, 1, tview.NewTableCell(sharedui.LinkURLs(attr.Value)).
 			SetTextColor(tcell.ColorWhite).
 			SetAlign(tview.AlignLeft).
 			SetExpansion(1))
