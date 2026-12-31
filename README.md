@@ -230,6 +230,14 @@ The first session or notes you open will be shown in the preview. Press **F6** t
 
 If your `config.yaml` was created by an older version of the app, this setting won't be in it. Just add the line.
 
+## Preview Shading (`preview_shading`)
+
+The app uses your terminal's colors, so if you've changed them, the text in the app changes too. The one exception is the gray background behind inline code and every other table row in the preview. If it makes the text hard to read with your colors, set this to `false` to turn it off.
+
+```yaml
+preview_shading: false
+```
+
 ## Database Location (`database_dir`)
 
 By default the database is stored alongside the log file in the platform data directory. If you want to keep it somewhere else, like a Dropbox folder so your sessions sync across machines, just set this to the directory you want.

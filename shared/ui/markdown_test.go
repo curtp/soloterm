@@ -15,7 +15,10 @@ const testWidth, testHeight = 19, 6
 var testColors = MarkdownColors{
 	Headings: [6]string{"red", "yellow", "aqua", "fuchsia", "blue", "white"},
 	Code:     "green",
-	Stripe:   "navy",
+	Link:     "aqua",
+	Quote:    "silver",
+	Rule:     "gray",
+	Shading:  "navy",
 }
 
 // markdownView returns a text view showing the markdown.
@@ -80,7 +83,7 @@ func TestRenderMarkdown_WrapsBarredText(t *testing.T) {
 func TestRenderMarkdown_AddsStyling(t *testing.T) {
 	assert.Contains(t, RenderMarkdown("**bold**", 60, testColors), "[::b]bold")
 	assert.Contains(t, RenderMarkdown("## Heading", 60, testColors), "["+testColors.Headings[1]+"::b]Heading")
-	assert.Regexp(t, `\[`+testColors.Code+`:#\w+:\]inline`, RenderMarkdown("some `inline` code", 60, testColors))
+	assert.Contains(t, RenderMarkdown("some `inline` code", 60, testColors), "["+testColors.Code+":"+testColors.Shading+":]inline")
 }
 
 func TestRenderMarkdown_StripesTables(t *testing.T) {
@@ -107,6 +110,26 @@ func TestRenderMarkdown_StripesTables(t *testing.T) {
 			assert.Equal(t, striped[y], background == tcell.ColorNavy, "row %d, column %d", y, x)
 		}
 	}
+}
+
+func TestRenderMarkdown_UnderlinesOnlyTopLevelHeadings(t *testing.T) {
+	source := "# The *Dark* `Tower`\n\nText\n\n## World\n\n> # Quoted"
+
+	var underlined []string
+	for _, row := range testHelper.DrawCells(t, markdownView(source, 40), 40, 10) {
+		var text strings.Builder
+		for _, cell := range row {
+			_, _, attributes := cell.Style.Decompose()
+			if cell.Style == cell.Style.Underline(tcell.UnderlineStyleSolid).Attributes(attributes) {
+				text.WriteString(string(cell.Runes))
+			}
+		}
+		if text.Len() > 0 {
+			underlined = append(underlined, text.String())
+		}
+	}
+
+	assert.Equal(t, []string{"The Dark Tower", "Quoted"}, underlined)
 }
 
 func TestRenderMarkdown_ColorsEveryCodeLine(t *testing.T) {

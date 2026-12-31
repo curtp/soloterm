@@ -12,7 +12,10 @@ import (
 type MarkdownColors struct {
 	Headings [6]string // by heading level
 	Code     string
-	Stripe   string // background of every other table row
+	Link     string
+	Quote    string
+	Rule     string
+	Shading  string // background of inline code and every other table row, or empty for none
 }
 
 const (
@@ -42,10 +45,15 @@ var (
 // RenderMarkdown converts markdown to text for a tview.TextView with dynamic colors enabled.
 // Quotes, code blocks, rules, and tables are laid out to fit within width.
 func RenderMarkdown(source string, width int, colors MarkdownColors) string {
-	theme := tviewmd.DefaultTheme()
-	theme.Heading = colors.Headings
-	theme.InlineCodeFG = colors.Code
-	theme.CodeBlockFG = colors.Code
+	theme := tviewmd.Theme{
+		Heading:      colors.Headings,
+		Link:         colors.Link,
+		InlineCodeFG: colors.Code,
+		InlineCodeBG: colors.Shading,
+		CodeBlockFG:  colors.Code,
+		QuoteFG:      colors.Quote,
+		Hr:           colors.Rule,
+	}
 
 	blocks, err := tviewmd.Parse(keepLineBreaks(source))
 	if err != nil {
@@ -60,8 +68,8 @@ func RenderMarkdown(source string, width int, colors MarkdownColors) string {
 	}
 	var parts []string
 	for _, block := range blocks {
-		if block.Kind == tviewmd.BlockTable {
-			parts = append(parts, renderStripedTable(block, options, colors.Stripe))
+		if block.Kind == tviewmd.BlockTable && colors.Shading != "" {
+			parts = append(parts, renderStripedTable(block, options, colors.Shading))
 		} else {
 			parts = append(parts, tviewmd.RenderTView([]tviewmd.Block{block}, options))
 		}
@@ -70,6 +78,9 @@ func RenderMarkdown(source string, width int, colors MarkdownColors) string {
 
 	// Color every line since the library only colors the first one inside of a quote
 	rendered = strings.ReplaceAll(rendered, codeLineMark, "["+colors.Code+"]"+solidBar+" ")
+	// Underline top level headings so they stand out without relying on color
+	topHeading := "[" + colors.Headings[0] + "::"
+	rendered = strings.ReplaceAll(rendered, topHeading+"b]", topHeading+"bu]")
 	return layOutBars(rendered, width)
 }
 

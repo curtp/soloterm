@@ -153,7 +153,11 @@ func (sv *SessionView) setPreview(isPreview bool) {
 
 func (sv *SessionView) renderPreview() {
 	_, _, width, _ := sv.FocusTarget().GetRect()
-	sv.preview.SetText(sharedui.RenderMarkdown(sv.TextArea.GetText(), width, Style.Markdown)).ScrollToBeginning()
+	colors := Style.Markdown
+	if !sv.app.cfg.PreviewShading {
+		colors.Shading = ""
+	}
+	sv.preview.SetText(sharedui.RenderMarkdown(sv.TextArea.GetText(), width, colors)).ScrollToBeginning()
 }
 
 // setupModal configures the session form modal
