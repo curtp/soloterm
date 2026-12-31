@@ -60,7 +60,9 @@ func connectWithPath(dbPath string) (*DBStore, error) {
 		return nil, err
 	}
 
-	dbStore.Connection = db
+	// Unsafe ignores columns the app doesn't know about instead of failing, so this version
+	// can still read the database after a newer version has added to it.
+	dbStore.Connection = db.Unsafe()
 	dbStore.Path = &dbPath
 
 	// Enable WAL mode for better concurrency
