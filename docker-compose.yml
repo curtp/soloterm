@@ -8,6 +8,9 @@ services:
     environment:
       # Docker defaults to xterm, which only has 8 colors
       - TERM=xterm-256color
+      # Keep the database, config, and log in the project's data folder (ignored by git)
+      # so they aren't lost when the container is recreated
+      - SOLOTERM_WORK_DIR=/app/data
     stdin_open: true
     tty: true
     working_dir: /app

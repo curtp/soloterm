@@ -265,6 +265,47 @@ The database file is always named `soloterm.db`, so just point this at the folde
 
 If you set the `DB_PATH` environment variable to a full file path, that takes priority over this setting.
 
+# Running From Source
+
+You can use Docker, or install [Go](https://go.dev/dl/) 1.25.8 or newer.
+
+## With Docker
+
+Everything you need is in the container. From the project folder, start it and run the app:
+
+```bash
+docker compose up -d
+docker compose exec soloterm go run .
+```
+
+The first run takes a little longer while it downloads and builds everything. Your games are saved in the project's `data` folder, along with `config.yaml` and the log.
+
+The container can't open a browser on your computer, so opening a full character sheet shows its address instead.
+
+To run the tests:
+
+```bash
+docker compose exec soloterm go test ./...
+```
+
+If you use an editor that supports dev containers, like VS Code, you can open the project in the container instead.
+
+## With Go
+
+```bash
+go run .
+```
+
+This uses the same games and settings as the downloaded app. To keep them separate while you're trying things out, set `SOLOTERM_WORK_DIR` to another folder:
+
+```bash
+SOLOTERM_WORK_DIR=./data go run .
+```
+
+## Building
+
+`build.sh` builds the app for every platform and puts the files in the `bin` folder.
+
 # Contributing/Reporting Issues
 This is a little side project that I used to learn Go which expanded into what it is today. While I
 didn't intend for this to turn into full on open source project, I'm happy to provide the source here.
