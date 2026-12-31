@@ -3,8 +3,11 @@
 package ui
 
 import (
+	"bufio"
 	"fmt"
 	"log"
+	"os"
+	"os/signal"
 	"slices"
 	"soloterm/config"
 	"soloterm/database"
@@ -320,6 +323,19 @@ func (a *App) setupKeyBindings() {
 
 func (a *App) showAbout() {
 	a.pages.ShowPage(ABOUT_MODAL_ID)
+}
+
+// printURL leaves the app to print the address as plain terminal text until the user presses Enter.
+// Some terminals can't click or copy the whole address when it wraps inside of the app.
+func (a *App) printURL(url string) {
+	a.Suspend(func() {
+		// Ctrl+C would normally close the app here, and it's easy to press when trying to copy
+		signal.Ignore(os.Interrupt)
+		defer signal.Reset(os.Interrupt)
+
+		fmt.Printf("\nOpen this address in your browser:\n\n%s\n\nPress Enter to return to SoloTerm ", url)
+		bufio.NewReader(os.Stdin).ReadString('\n')
+	})
 }
 
 // aboutText builds the text for the about modal. newRelease is nil when the app is up to date.

@@ -1,10 +1,6 @@
 package ui
 
-import (
-	"log"
-
-	"github.com/rivo/tview"
-)
+import "log"
 
 func (a *App) handleCharacterSaved(e *CharacterSavedEvent) {
 	a.characterView.Form.ClearFieldErrors()
@@ -104,13 +100,7 @@ func (a *App) handleCharacterShowEdit(e *CharacterShowEditEvent) {
 func (a *App) handleCharacterOpenSheet(e *CharacterOpenSheetEvent) {
 	if err := a.openURL(e.Character.SheetURL); err != nil {
 		log.Printf("Open full sheet: %v", err)
-		// Show the address so it can be clicked or copied instead
-		a.HandleEvent(&ShowHelpEvent{
-			BaseEvent:   BaseEvent{action: SHOW_HELP},
-			Title:       "Full Sheet",
-			ReturnFocus: a.GetFocus(),
-			Text:        "Open this address in your browser:\n\n" + linkURLs(tview.Escape(e.Character.SheetURL)),
-		})
+		a.printURL(e.Character.SheetURL)
 		return
 	}
 	a.notification.ShowInfo("Opening the full sheet in your browser")

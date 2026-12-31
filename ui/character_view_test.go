@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"io"
+	"os"
 	"soloterm/domain/character"
 	testHelper "soloterm/shared/testing"
 	"strings"
@@ -336,19 +338,31 @@ func TestCharacterView_OpensFullSheet(t *testing.T) {
 	assert.Contains(t, screenText(t, app), "Opening the full sheet")
 }
 
-func TestCharacterView_ShowsFullSheetAddressWithoutBrowser(t *testing.T) {
+func TestCharacterView_PrintsFullSheetAddressWithoutBrowser(t *testing.T) {
 	app := setupTestApp(t)
+	app.SetScreen(tcell.NewSimulationScreen("UTF-8"))
 	createCharacter(t, app, "Kimura")
-	setSheetURL(app, sheetURL)
-	const message = "Open this address in your browser:"
-
+	longURL := sheetURL + "?" + strings.Repeat("long=address&", 30) + "end"
+	setSheetURL(app, longURL)
 	testHelper.SimulateCtrlS(app.Application)
-	testHelper.SimulateRune(app.rootFlex, app.Application, 'o')
-	assert.Contains(t, screenText(t, app), message)
-	assert.Contains(t, testHelper.DrawText(t, app.helpModal, wideWidth, screenHeight), sheetURL)
 
-	testHelper.SimulateEscape(app.rootFlex, app.Application)
-	assert.NotContains(t, screenText(t, app), message)
+	// Stand in for the terminal, with Enter waiting to be read
+	input, enter, err := os.Pipe()
+	require.NoError(t, err)
+	printed, output, err := os.Pipe()
+	require.NoError(t, err)
+	stdin, stdout := os.Stdin, os.Stdout
+	t.Cleanup(func() { os.Stdin, os.Stdout = stdin, stdout })
+	os.Stdin, os.Stdout = input, output
+	_, err = enter.WriteString("\n")
+	require.NoError(t, err)
+
+	testHelper.SimulateRune(app.rootFlex, app.Application, 'o')
+
+	require.NoError(t, output.Close())
+	text, err := io.ReadAll(printed)
+	require.NoError(t, err)
+	assert.Contains(t, string(text), "\n"+longURL+"\n", "The address should be on a line of its own")
 	assert.Equal(t, app.attributeView.Table, app.GetFocus())
 }
 
