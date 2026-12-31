@@ -9,7 +9,7 @@ import (
 
 func TestStyle_TextColorsFollowTheTerminalPalette(t *testing.T) {
 	names := append(Style.Markdown.Headings[:],
-		Style.Markdown.Code, Style.Markdown.Link, Style.Markdown.Quote, Style.Markdown.Rule,
+		Style.Markdown.Bold, Style.Markdown.Code, Style.Markdown.Link, Style.Markdown.Quote, Style.Markdown.Rule,
 		Style.ContextLabelTextColor, Style.HelpKeyTextColor, Style.HelpSectionColor,
 		Style.ErrorTextColor, Style.SuccessTextColor, Style.NotificationErrorColor)
 	for _, name := range names {

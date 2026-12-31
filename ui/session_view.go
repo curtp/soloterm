@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"sort"
 	"soloterm/domain/session"
 	sharedui "soloterm/shared/ui"
 	"strings"
@@ -17,6 +18,7 @@ type SessionView struct {
 	textAreaFrame *tview.Frame
 	preview       *tview.TextView // read-only rendered markdown, swapped with TextArea
 	isPreview     bool
+	previewRow    int  // row at the top of the preview when it was opened
 	previewOnOpen bool // show the preview the next time a session or notes are opened
 	Form          *SessionForm
 	Modal         *tview.Flex
@@ -118,10 +120,65 @@ func (sv *SessionView) FocusEditor() {
 	sv.app.SetFocus(sv.TextArea)
 }
 
-// focusPreview replaces the editor with the rendered markdown and moves focus to it
+// focusPreview replaces the editor with the rendered markdown and moves focus to it.
+// The line at the top of the editor is shown at the top of the preview.
 func (sv *SessionView) focusPreview() {
+	text, colors := sv.TextArea.GetText(), sv.markdownColors()
+	lines := strings.Split(text, "\n")
+	line := sv.editorTopLine(lines)
 	sv.showPreview()
+
+	_, _, width, height := sv.TextArea.GetRect()
+	row := sharedui.MarkdownRow(lines, line, width, colors)
+	lastPage := sharedui.MarkdownRowCount(text, width, colors) - height // it can't scroll past this
+	sv.previewRow = max(0, min(row, lastPage))
+	sv.preview.ScrollTo(sv.previewRow, 0)
 	sv.app.SetFocus(sv.preview)
+}
+
+// closePreview returns to the editor. If the preview was scrolled, the line at the top of it
+// is shown at the top of the editor. Otherwise the editor is left as it was.
+func (sv *SessionView) closePreview() {
+	if row, _ := sv.preview.GetScrollOffset(); row != sv.previewRow {
+		_, _, width, _ := sv.preview.GetRect()
+		lines := strings.Split(sv.TextArea.GetText(), "\n")
+		line := sharedui.MarkdownLine(lines, row, width, sv.markdownColors())
+		sv.TextArea.SetOffset(sv.moveCursorToLine(lines, line), 0)
+	}
+	sv.FocusEditor()
+}
+
+// editorTopLine returns the line at the top of the editor. A line can wrap onto several rows.
+func (sv *SessionView) editorTopLine(lines []string) int {
+	topRow, _ := sv.TextArea.GetOffset()
+	_, start, end := sv.TextArea.GetSelection()
+	defer func() {
+		sv.moveCursor(end)
+		sv.TextArea.Select(start, end)
+	}()
+
+	next := sort.Search(len(lines), func(line int) bool {
+		return sv.moveCursorToLine(lines, line) > topRow
+	})
+	return max(0, next-1)
+}
+
+// moveCursorToLine puts the editor's cursor at the start of the line and returns its row.
+func (sv *SessionView) moveCursorToLine(lines []string, line int) int {
+	position := 0
+	for _, previous := range lines[:line] {
+		position += len(previous) + 1
+	}
+	return sv.moveCursor(position)
+}
+
+// moveCursor puts the editor's cursor at the position in the text and returns its row.
+func (sv *SessionView) moveCursor(position int) int {
+	// Select gets the row wrong for text that hasn't been on the screen yet. Replacing nothing
+	// works it out, and isn't treated as a change.
+	sv.TextArea.Replace(position, position, "")
+	row, _, _, _ := sv.TextArea.GetCursor()
+	return max(0, row)
 }
 
 // showPreview replaces the editor with the rendered markdown
@@ -144,8 +201,10 @@ func (sv *SessionView) setPreview(isPreview bool) {
 	if sv.isPreview == isPreview {
 		return
 	}
-	// tview can't take focus away from a primitive once it's out of the layout
-	sv.textAreaFrame.GetPrimitive().Blur()
+	// tview can't take focus away from a primitive, or hide its cursor, once it's out of the layout
+	if sv.FocusTarget().HasFocus() {
+		sv.app.SetFocus(nil)
+	}
 	sv.isPreview = isPreview
 	sv.textAreaFrame.SetPrimitive(sv.FocusTarget())
 	sv.updateTitle()
@@ -153,11 +212,16 @@ func (sv *SessionView) setPreview(isPreview bool) {
 
 func (sv *SessionView) renderPreview() {
 	_, _, width, _ := sv.FocusTarget().GetRect()
+	sv.preview.SetText(sharedui.RenderMarkdown(sv.TextArea.GetText(), width, sv.markdownColors())).ScrollToBeginning()
+	sv.previewRow = 0
+}
+
+func (sv *SessionView) markdownColors() sharedui.MarkdownColors {
 	colors := Style.Markdown
 	if !sv.app.cfg.PreviewShading {
 		colors.Shading = ""
 	}
-	sv.preview.SetText(sharedui.RenderMarkdown(sv.TextArea.GetText(), width, colors)).ScrollToBeginning()
+	return colors
 }
 
 // setupModal configures the session form modal
@@ -245,7 +309,7 @@ func (sv *SessionView) setupKeyBindings() {
 	sv.preview.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		switch event.Key() {
 		case tcell.KeyF6, tcell.KeyEscape:
-			sv.FocusEditor()
+			sv.closePreview()
 			return nil
 		case tcell.KeyF12:
 			sv.ShowHelpModal()

@@ -61,6 +61,7 @@ var Style = AppStyle{
 	// user set in their terminal, and stay distinct in terminals with few colors.
 	Markdown: sharedui.MarkdownColors{
 		Headings: [6]string{"yellow", "aqua", "fuchsia", "white", "blue", "maroon"}, // easiest to read first
+		Bold:     "yellow",                                                          // top level headings are underlined, which sets them apart
 		Code:     "green",
 		Link:     "aqua",
 		Quote:    "silver",

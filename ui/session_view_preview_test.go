@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"regexp"
 	"soloterm/config"
 	testHelper "soloterm/shared/testing"
 	"strings"
@@ -248,4 +249,137 @@ func TestSessionPreview_NeedsAnOpenSession(t *testing.T) {
 	testHelper.SimulateKey(app.sessionView.TextArea, app.Application, tcell.KeyF6)
 
 	assert.Equal(t, app.sessionView.TextArea, app.GetFocus())
+}
+
+// --- Scroll position ---
+
+// longLog has numbered scenes which take up a different number of rows in the editor and the preview.
+func longLog() string {
+	var log strings.Builder
+	for i := range 40 {
+		fmt.Fprintf(&log, "## Scene %d\n\n\n\n```\n? Question %d\n=> Yes\n```\n\nStory %d %s\n\n", i, i, i,
+			strings.Repeat("**he** walks on and ", 15))
+	}
+	return log.String()
+}
+
+// setupLongLog opens a long log in the editor and scrolls down by the number of pages.
+func setupLongLog(t *testing.T, pages int) *App {
+	t.Helper()
+	app := setupTestApp(t)
+	g := createGame(t, app, "Test Game")
+	openSession(t, app, g.ID, "Session One", longLog())
+	testHelper.SimulateCtrlL(app.Application)
+	screenText(t, app)
+	for range pages {
+		testHelper.SimulateKey(app.sessionView.TextArea, app.Application, tcell.KeyPgDn)
+		screenText(t, app)
+	}
+	return app
+}
+
+// firstScene returns the number of the first scene shown in the session pane.
+func firstScene(t *testing.T, app *App) string {
+	t.Helper()
+	match := regexp.MustCompile(`(?:Scene|Question|Story) (\d+)`).FindStringSubmatch(screenText(t, app))
+	require.NotNil(t, match)
+	return match[1]
+}
+
+func TestSessionPreview_KeepsScrollPosition(t *testing.T) {
+	for _, pages := range []int{0, 1, 3, 6, 9} {
+		t.Run(fmt.Sprintf("%d pages down", pages), func(t *testing.T) {
+			app := setupLongLog(t, pages)
+			before := screenText(t, app)
+			scene := firstScene(t, app)
+			row, column, _, _ := app.sessionView.TextArea.GetCursor()
+
+			testHelper.SimulateKey(app.sessionView.TextArea, app.Application, tcell.KeyF6)
+			assert.Equal(t, scene, firstScene(t, app))
+
+			// The editor is exactly how the user left it
+			testHelper.SimulateKey(app.sessionView.preview, app.Application, tcell.KeyF6)
+			assert.Equal(t, before, screenText(t, app))
+			newRow, newColumn, _, _ := app.sessionView.TextArea.GetCursor()
+			assert.Equal(t, []int{row, column}, []int{newRow, newColumn})
+			assert.False(t, app.sessionView.isDirty)
+		})
+	}
+}
+
+func TestSessionPreview_EditorFollowsPreviewScroll(t *testing.T) {
+	app := setupLongLog(t, 0)
+	testHelper.SimulateKey(app.sessionView.TextArea, app.Application, tcell.KeyF6)
+	screenText(t, app)
+	for range 4 {
+		testHelper.SimulateKey(app.sessionView.preview, app.Application, tcell.KeyPgDn)
+		screenText(t, app)
+	}
+	scene := firstScene(t, app)
+	require.NotEqual(t, "0", scene)
+
+	testHelper.SimulateKey(app.sessionView.preview, app.Application, tcell.KeyF6)
+	assert.Equal(t, scene, firstScene(t, app))
+
+	// The cursor moved there too, so typing doesn't jump back to where it was
+	testHelper.SimulateRune(app.sessionView.TextArea, app.Application, 'X')
+	t.Cleanup(app.sessionView.stopAutosave)
+	assert.Equal(t, scene, firstScene(t, app))
+	assert.Contains(t, screenText(t, app), "X")
+}
+
+func TestSessionPreview_KeepsPositionAtTheEnd(t *testing.T) {
+	app := setupLongLog(t, 0)
+	testHelper.SimulateKey(app.sessionView.TextArea, app.Application, tcell.KeyEnd, tcell.ModCtrl)
+	testHelper.SimulateKey(app.sessionView.TextArea, app.Application, tcell.KeyCtrlE)
+	for range 30 {
+		testHelper.SimulateKey(app.sessionView.TextArea, app.Application, tcell.KeyPgDn)
+	}
+	before := screenText(t, app)
+	require.Contains(t, before, "Story 39")
+
+	testHelper.SimulateKey(app.sessionView.TextArea, app.Application, tcell.KeyF6)
+	assert.Contains(t, screenText(t, app), "Story 39")
+	testHelper.SimulateKey(app.sessionView.preview, app.Application, tcell.KeyF6)
+	assert.Equal(t, before, screenText(t, app))
+}
+
+func TestSessionPreview_HidesCursor(t *testing.T) {
+	app := setupTestApp(t)
+	screen := tcell.NewSimulationScreen("UTF-8")
+	app.SetScreen(screen)
+	screen.SetSize(wideWidth, screenHeight)
+	g := createGame(t, app, "Test Game")
+	openSession(t, app, g.ID, "Session One", previewLog)
+	cursorShown := func() bool {
+		app.ForceDraw()
+		_, _, visible := screen.GetCursor()
+		return visible
+	}
+
+	testHelper.SimulateCtrlL(app.Application)
+	assert.True(t, cursorShown())
+	testHelper.SimulateKey(app.sessionView.TextArea, app.Application, tcell.KeyF6)
+	assert.False(t, cursorShown())
+	testHelper.SimulateKey(app.sessionView.preview, app.Application, tcell.KeyF6)
+	assert.True(t, cursorShown())
+}
+
+func TestSessionPreview_KeepsSelection(t *testing.T) {
+	app := setupLongLog(t, 5)
+	for range 3 {
+		testHelper.SimulateKey(app.sessionView.TextArea, app.Application, tcell.KeyDown, tcell.ModShift)
+	}
+	selected, start, end := app.sessionView.TextArea.GetSelection()
+	require.NotEmpty(t, selected)
+	before := screenText(t, app)
+
+	testHelper.SimulateKey(app.sessionView.TextArea, app.Application, tcell.KeyF6)
+	screenText(t, app)
+	testHelper.SimulateKey(app.sessionView.preview, app.Application, tcell.KeyF6)
+
+	assert.Equal(t, before, screenText(t, app))
+	newSelected, newStart, newEnd := app.sessionView.TextArea.GetSelection()
+	assert.Equal(t, selected, newSelected)
+	assert.Equal(t, []int{start, end}, []int{newStart, newEnd})
 }

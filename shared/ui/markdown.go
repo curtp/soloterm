@@ -2,6 +2,8 @@ package ui
 
 import (
 	"regexp"
+	"slices"
+	"sort"
 	"strings"
 
 	"github.com/buchenberg/tviewmd"
@@ -11,6 +13,7 @@ import (
 // MarkdownColors are the tview colors used to render markdown.
 type MarkdownColors struct {
 	Headings [6]string // by heading level
+	Bold     string
 	Code     string
 	Link     string
 	Quote    string
@@ -40,6 +43,9 @@ var (
 	// nesting level. They are indented when inside of a list.
 	styledBars = regexp.MustCompile(`^(?: *(?:\[[^\]]*\])+[` + libraryBar + solidBar + `] )+`)
 	styleTag   = regexp.MustCompile(`\[[^\]]*\]`)
+
+	// boldTag matches the start of bold text which has no color of its own.
+	boldTag = regexp.MustCompile(`\[::([a-z]*b[a-z]*)\]`)
 )
 
 // RenderMarkdown converts markdown to text for a tview.TextView with dynamic colors enabled.
@@ -68,20 +74,82 @@ func RenderMarkdown(source string, width int, colors MarkdownColors) string {
 	}
 	var parts []string
 	for _, block := range blocks {
-		if block.Kind == tviewmd.BlockTable && colors.Shading != "" {
-			parts = append(parts, renderStripedTable(block, options, colors.Shading))
+		if block.Kind == tviewmd.BlockTable {
+			parts = append(parts, renderTable(block, options, colors))
 		} else {
-			parts = append(parts, tviewmd.RenderTView([]tviewmd.Block{block}, options))
+			parts = append(parts, styleText(tviewmd.RenderTView([]tviewmd.Block{block}, options), colors))
 		}
 	}
 	rendered := strings.Join(parts, "\n\n")
 
 	// Color every line since the library only colors the first one inside of a quote
 	rendered = strings.ReplaceAll(rendered, codeLineMark, "["+colors.Code+"]"+solidBar+" ")
-	// Underline top level headings so they stand out without relying on color
-	topHeading := "[" + colors.Headings[0] + "::"
-	rendered = strings.ReplaceAll(rendered, topHeading+"b]", topHeading+"bu]")
 	return layOutBars(rendered, width)
+}
+
+// MarkdownRow returns the row where a line of the source starts once it's rendered with
+// RenderMarkdown and wrapped to fit within width.
+func MarkdownRow(lines []string, line, width int, colors MarkdownColors) int {
+	through := strings.Join(lines[:line+1], "\n")
+	return MarkdownRowCount(through, width, colors) - MarkdownRowCount(lines[line], width, colors)
+}
+
+// MarkdownLine returns the line of the source shown at a row. It's the reverse of MarkdownRow.
+func MarkdownLine(lines []string, row, width int, colors MarkdownColors) int {
+	next := sort.Search(len(lines), func(line int) bool {
+		return MarkdownRow(lines, line, width, colors) > row
+	})
+	return max(0, next-1)
+}
+
+// MarkdownRowCount returns how many rows the source takes up once it's rendered and wrapped.
+func MarkdownRowCount(source string, width int, colors MarkdownColors) int {
+	rendered := RenderMarkdown(source, width, colors)
+	if rendered == "" {
+		return 0
+	}
+	rows := 0
+	for _, line := range strings.Split(rendered, "\n") {
+		rows += max(1, len(tview.WordWrap(line, width)))
+	}
+	return rows
+}
+
+// styleText colors bold text, and underlines top level headings so they stand out without
+// relying on color. Bold text in a heading keeps the heading's color.
+func styleText(rendered string, colors MarkdownColors) string {
+	lines := strings.Split(rendered, "\n")
+	for i, line := range lines {
+		level := slices.IndexFunc(colors.Headings[:], func(color string) bool {
+			return strings.Contains(line, "["+color+"::b]")
+		})
+		switch level {
+		case -1: // not a heading
+			lines[i] = boldTag.ReplaceAllString(line, "["+colors.Bold+"::$1]")
+		case 0:
+			top := "[" + colors.Headings[0] + "::"
+			lines[i] = strings.ReplaceAll(line, top+"b]", top+"bu]")
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+// renderTable renders a table, with striped rows if there's a shading color.
+func renderTable(table tviewmd.Block, options tviewmd.Options, colors MarkdownColors) string {
+	var rendered string
+	if colors.Shading == "" {
+		rendered = tviewmd.RenderTView([]tviewmd.Block{table}, options)
+	} else {
+		rendered = renderStripedTable(table, options, colors.Shading)
+	}
+
+	// The library makes the header bold, so only style what comes after it
+	rule := "[" + colors.Rule + "::]"
+	header, rows, found := strings.Cut(rendered, rule)
+	if !found {
+		return rendered
+	}
+	return header + rule + styleText(rows, colors)
 }
 
 // renderStripedTable renders a table with a background color on every other row.

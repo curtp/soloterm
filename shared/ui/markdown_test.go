@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	testHelper "soloterm/shared/testing"
 	"strings"
 	"testing"
@@ -14,6 +15,7 @@ const testWidth, testHeight = 19, 6
 
 var testColors = MarkdownColors{
 	Headings: [6]string{"red", "yellow", "aqua", "fuchsia", "blue", "white"},
+	Bold:     "yellow",
 	Code:     "green",
 	Link:     "aqua",
 	Quote:    "silver",
@@ -81,7 +83,7 @@ func TestRenderMarkdown_WrapsBarredText(t *testing.T) {
 }
 
 func TestRenderMarkdown_AddsStyling(t *testing.T) {
-	assert.Contains(t, RenderMarkdown("**bold**", 60, testColors), "[::b]bold")
+	assert.Contains(t, RenderMarkdown("**bold**", 60, testColors), "["+testColors.Bold+"::b]bold")
 	assert.Contains(t, RenderMarkdown("## Heading", 60, testColors), "["+testColors.Headings[1]+"::b]Heading")
 	assert.Contains(t, RenderMarkdown("some `inline` code", 60, testColors), "["+testColors.Code+":"+testColors.Shading+":]inline")
 }
@@ -132,6 +134,57 @@ func TestRenderMarkdown_UnderlinesOnlyTopLevelHeadings(t *testing.T) {
 	assert.Equal(t, []string{"The Dark Tower", "Quoted"}, underlined)
 }
 
+func TestRenderMarkdown_ColorsBoldText(t *testing.T) {
+	const table = "| **Head** | b |\n|---|---|\n| **one** | 1 |\n| **two** | 2 |"
+	tests := []struct {
+		name     string
+		source   string
+		expected string // the text shown in the bold color
+	}{
+		{"paragraph", "The **Lost Crown** is *old*", "Lost Crown"},
+		{"bold and italic", "The ***Lost Crown***", "Lost Crown"},
+		{"several on a line", "**Lord Falner** wants to **Stop**", "Lord FalnerStop"},
+		{"wrapped", "The **Lost Crown of Brennenes** is old", "Lost Crown of Brennenes"},
+		{"list", "- A **torch**", "torch"},
+		{"quote", "> A **torch**", "torch"},
+		{"heading", "# The **Crown**\n\n### A **Crown**", ""},
+		{"table rows", table, "onetwo"},
+		{"text that looks like a tag", "[::b]plain", ""},
+	}
+
+	for _, shading := range []string{testColors.Shading, ""} {
+		for _, tt := range tests {
+			t.Run(fmt.Sprintf("%s, shading %q", tt.name, shading), func(t *testing.T) {
+				// A color nothing else uses, so only bold text has it
+				colors := testColors
+				colors.Shading, colors.Bold = shading, "orange"
+				view := tview.NewTextView().SetDynamicColors(true).SetWordWrap(true).
+					SetText(RenderMarkdown(tt.source, 20, colors))
+
+				var bold strings.Builder
+				for _, row := range testHelper.DrawCells(t, view, 20, 10) {
+					for _, cell := range row {
+						if color, _, _ := cell.Style.Decompose(); color == tcell.ColorOrange {
+							bold.WriteString(string(cell.Runes))
+						}
+					}
+				}
+				assert.Equal(t, tt.expected, strings.TrimSpace(bold.String()))
+			})
+		}
+	}
+}
+
+func TestRenderMarkdown_DoesNotUnderlineBoldTextLikeHeadings(t *testing.T) {
+	colors := testColors
+	colors.Bold = colors.Headings[0]
+
+	rendered := RenderMarkdown("# Title\n\n**Bold**", 40, colors)
+
+	assert.Contains(t, rendered, "["+colors.Bold+"::bu]Title")
+	assert.Contains(t, rendered, "["+colors.Bold+"::b]Bold")
+}
+
 func TestRenderMarkdown_ColorsEveryCodeLine(t *testing.T) {
 	// first is the column where the code's own bar is
 	for _, tt := range []struct {
@@ -151,4 +204,23 @@ func TestRenderMarkdown_ColorsEveryCodeLine(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestMarkdownRow_FindsEachLine(t *testing.T) {
+	source := strings.Join([]string{
+		"# Title one", "", "A **first** paragraph which is long enough to wrap", "second line", "",
+		"> A quote which is long enough to wrap twice", "", "```", "? Question", "d: Roll", "```", "",
+		"- Rope", "- Torch", "", "| Head | b |", "|---|---|", "| Cell | 2 |", "", "", "", "Finally",
+	}, "\n")
+	const width, height = 20, 60
+	lines := strings.Split(source, "\n")
+	shown := strings.Split(testHelper.DrawText(t, markdownView(source, width), width, height), "\n")
+
+	for line, text := range map[int]string{0: "Title one", 2: "A first paragraph", 3: "second line", 5: "┃ A quote which is",
+		8: "┃ ? Question", 9: "┃ d: Roll", 12: "• Rope", 13: "• Torch", 15: "Head b", 17: "Cell 2", 21: "Finally"} {
+		row := MarkdownRow(lines, line, width, testColors)
+		assert.Equal(t, text, shown[row], "line %d", line)
+		assert.Equal(t, text, shown[MarkdownRow(lines, MarkdownLine(lines, row, width, testColors), width, testColors)])
+	}
+	assert.Equal(t, len(shown), MarkdownRowCount(source, width, testColors))
 }
