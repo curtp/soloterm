@@ -14,6 +14,7 @@ import (
 	"soloterm/domain/session"
 	"soloterm/domain/snippet"
 	"soloterm/domain/tag"
+	"soloterm/shared/browser"
 	sharedui "soloterm/shared/ui"
 	"soloterm/shared/updater"
 	"time"
@@ -79,6 +80,9 @@ type App struct {
 	footer       *tview.TextView
 	notification *Notification
 	info         AppInfo
+
+	// openURL shows a web page in the user's browser
+	openURL func(url string) error
 }
 
 func NewApp(db *database.DBStore, cfg *config.Config, info AppInfo) *App {
@@ -99,6 +103,7 @@ func NewApp(db *database.DBStore, cfg *config.Config, info AppInfo) *App {
 		Application: tview.NewApplication(),
 		cfg:         cfg,
 		info:        info,
+		openURL:     browser.Open,
 	}
 
 	// Initialize views
@@ -462,6 +467,8 @@ func (a *App) HandleEvent(event Event) {
 		dispatch(event, a.handleCharacterShowNew)
 	case CHARACTER_SHOW_EDIT:
 		dispatch(event, a.handleCharacterShowEdit)
+	case CHARACTER_OPEN_SHEET:
+		dispatch(event, a.handleCharacterOpenSheet)
 	case ATTRIBUTE_SAVED:
 		dispatch(event, a.handleAttributeSaved)
 	case ATTRIBUTE_CANCEL:

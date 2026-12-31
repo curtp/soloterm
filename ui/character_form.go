@@ -3,6 +3,7 @@ package ui
 import (
 	"soloterm/domain/character"
 	sharedui "soloterm/shared/ui"
+	"strings"
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
@@ -16,6 +17,7 @@ type CharacterForm struct {
 	systemField  *tview.InputField
 	roleField    *tview.InputField
 	speciesField *tview.InputField
+	sheetField   *tview.InputField
 }
 
 // NewCharacterForm creates a new character form
@@ -48,6 +50,14 @@ func NewCharacterForm() *CharacterForm {
 		SetFieldBackgroundColor(tcell.ColorDefault).
 		SetFieldWidth(0)
 
+	// Link to the complete character sheet
+	cf.sheetField = tview.NewInputField()
+	cf.sheetField.SetLabel("Full Sheet").
+		SetPlaceholder("Optional link, https://...").
+		SetPlaceholderStyle(cf.sheetField.GetFieldStyle().Foreground(tcell.ColorSilver)).
+		SetFieldBackgroundColor(tcell.ColorDefault).
+		SetFieldWidth(0)
+
 	cf.setupForm()
 	return cf
 }
@@ -60,6 +70,7 @@ func (cf *CharacterForm) PopulateForEdit(char *character.Character) {
 	cf.systemField.SetText(char.System)
 	cf.roleField.SetText(char.Role)
 	cf.speciesField.SetText(char.Species)
+	cf.sheetField.SetText(char.SheetURL)
 
 	cf.AddDeleteButton()
 
@@ -73,6 +84,7 @@ func (cf *CharacterForm) setupForm() {
 	cf.AddFormItem(cf.systemField)
 	cf.AddFormItem(cf.roleField)
 	cf.AddFormItem(cf.speciesField)
+	cf.AddFormItem(cf.sheetField)
 
 	// Buttons will be set up when handlers are attached
 	cf.SetBorder(false)
@@ -91,6 +103,7 @@ func (cf *CharacterForm) Reset() {
 	cf.systemField.SetText("")
 	cf.roleField.SetText("")
 	cf.speciesField.SetText("")
+	cf.sheetField.SetText("")
 	cf.ClearFieldErrors()
 
 	cf.RemoveDeleteButton()
@@ -135,6 +148,13 @@ func (cf *CharacterForm) updateFieldLabels() {
 		cf.speciesField.SetLabel("Species/Race")
 	}
 
+	// Update full sheet field label
+	if cf.HasFieldError("full sheet") {
+		cf.sheetField.SetLabel("[" + Style.ErrorTextColor + "]Full Sheet[" + Style.NormalTextColor + "]")
+	} else {
+		cf.sheetField.SetLabel("Full Sheet")
+	}
+
 }
 
 // ClearFieldErrors removes all error highlights
@@ -147,10 +167,11 @@ func (cf *CharacterForm) ClearFieldErrors() {
 func (cf *CharacterForm) BuildDomain() *character.Character {
 
 	c := &character.Character{
-		Name:    cf.nameField.GetText(),
-		System:  cf.systemField.GetText(),
-		Role:    cf.roleField.GetText(),
-		Species: cf.speciesField.GetText(),
+		Name:     cf.nameField.GetText(),
+		System:   cf.systemField.GetText(),
+		Role:     cf.roleField.GetText(),
+		Species:  cf.speciesField.GetText(),
+		SheetURL: strings.TrimSpace(cf.sheetField.GetText()),
 	}
 
 	// If editing an existing character, set the ID

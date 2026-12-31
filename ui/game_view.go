@@ -166,7 +166,7 @@ func (gv *GameView) setupFocusHandlers() {
 	gv.Tree.SetFocusFunc(func() {
 		gv.app.updateFooterHelp(helpBar("Games", []helpEntry{
 			{"↑/↓", "Navigate"},
-			{"Space/Enter", "Select/Expand"},
+			{"Space/Enter", "Select"},
 			{"e", "Edit"},
 			{"n", "New"},
 		}))

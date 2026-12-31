@@ -10,7 +10,7 @@ To install, see the [Installing](#installing) section below.
 
 ## Features
 * Create multiple games and track multiple sessions per game
-* Create simple characters for quick reference in the app
+* Create simple characters for quick reference in the app, with a link to the full character sheet
 * Support for tags and quick notations based on [Lonelog](https://zeruhur.itch.io/lonelog)
 * Dice Rolling
 * Searching game sessions
@@ -76,7 +76,12 @@ Skills is underlined as a section header once it has an entry in it. Values are 
 
 It's recommended to track only simple things here. It's not a rich character sheet by any means.
 
-Depending on the game you're playing, the entire character sheet may fit in this area.
+Depending on the game you're playing, the entire character sheet may fit in this area. If it doesn't, add a link to the full one.
+
+### Linking to a Full Character Sheet
+Use the sheet in the app for the things that change as you play, and keep the rest online. Edit the character and add the address to the "Full Sheet" field. Then press **o** in the character list or the sheet to open it in your browser. If there's no browser to open, like when running over SSH, the app shows the address instead.
+
+It works with any web page. If you need somewhere to keep your sheets, I also make the [Squidhead Games Companion](https://play.squidhead.games). You can build character sheets to fit the system you're playing. It's free to use, with no ads.
 
 ## Random Tables
 ![Screenshot](docs/tables.png)

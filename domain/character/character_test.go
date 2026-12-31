@@ -278,3 +278,33 @@ func TestCharacter_AttributeValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestCharacter_SheetURLValidation(t *testing.T) {
+	const prefix = "https://example.com/"
+	testCases := []struct {
+		testName   string
+		sheetURL   string
+		shouldPass bool
+	}{
+		{"blank", "", true},
+		{"https", "https://play.squidhead.games/characters/193", true},
+		{"http", "http://localhost:3000/characters/193", true},
+		{"max length", prefix + strings.Repeat("a", MaxSheetURLLength-len(prefix)), true},
+		{"over max length", prefix + strings.Repeat("a", MaxSheetURLLength-len(prefix)+1), false},
+		{"no scheme", "play.squidhead.games/characters/193", false},
+		{"no host", "https://", false},
+		{"a local file", "file:///etc/passwd", false},
+		{"a command option", "-a Calculator", false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.testName, func(t *testing.T) {
+			character, _ := NewCharacter("Kimura", "NuSR", "Cleric", "Human")
+			character.SheetURL = tc.sheetURL
+
+			if passed := !character.Validate().HasErrors(); passed != tc.shouldPass {
+				t.Errorf("Expected valid to be %t, got %t", tc.shouldPass, passed)
+			}
+		})
+	}
+}

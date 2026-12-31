@@ -132,7 +132,7 @@ func (ov *OracleView) setupModal() {
 	ov.OracleTree.SetFocusFunc(func() {
 		ov.app.updateFooterHelp(helpBar("Tables", []helpEntry{
 			{"↑/↓", "Navigate"},
-			{"Space/Enter", "Select/Expand"},
+			{"Space/Enter", "Select"},
 			{"u/d", "Move Up/Down"},
 			{"n", "New"},
 			{"e", "Edit"},

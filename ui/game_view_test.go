@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"soloterm/config"
 	"soloterm/domain/game"
 	"soloterm/domain/session"
@@ -36,6 +37,7 @@ func setupTestApp(t *testing.T, configure ...func(*config.Config)) *App {
 	}
 
 	app := NewApp(db, cfg, AppInfo{})
+	app.openURL = func(string) error { return errors.New("no browser in tests") }
 	return app
 }
 

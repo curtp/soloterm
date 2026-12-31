@@ -38,6 +38,7 @@ func (s *Service) Duplicate(id int64) (*Character, error) {
 	}
 	char.ID = 0
 	char.Name = char.Name + " (Copy)"
+	char.SheetURL = "" // it links to the original character's sheet
 	char, err = s.Save(char)
 	if err != nil {
 		return nil, err

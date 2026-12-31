@@ -2,19 +2,21 @@
 package character
 
 import (
+	"net/url"
 	"soloterm/shared/validation"
 	"time"
 )
 
 const (
-	MinNameLength    = 1
-	MaxNameLength    = 50
-	MinSystemLength  = 1
-	MaxSystemLength  = 50
-	MinRoleLength    = 1
-	MaxRoleLength    = 50
-	MinSpeciesLength = 1
-	MaxSpeciesLength = 50
+	MinNameLength     = 1
+	MaxNameLength     = 50
+	MinSystemLength   = 1
+	MaxSystemLength   = 50
+	MinRoleLength     = 1
+	MaxRoleLength     = 50
+	MinSpeciesLength  = 1
+	MaxSpeciesLength  = 50
+	MaxSheetURLLength = 500
 )
 
 // Character represents a character in the system
@@ -24,6 +26,7 @@ type Character struct {
 	System    string    `db:"system"`
 	Role      string    `db:"role"`
 	Species   string    `db:"species"`
+	SheetURL  string    `db:"sheet_url"` // optional link to the complete character sheet
 	CreatedAt time.Time `db:"created_at"`
 	UpdatedAt time.Time `db:"updated_at"`
 }
@@ -50,6 +53,13 @@ func (c *Character) Validate() *validation.Validator {
 	v.Check("role", len(c.Role) >= MinRoleLength && len(c.Role) <= MaxRoleLength, "must be between %d and %d characters", MinRoleLength, MaxRoleLength)
 	v.Check("species", c.Species != "", "is required")
 	v.Check("species", len(c.Species) >= MinSpeciesLength && len(c.Species) <= MaxSpeciesLength, "must be between %d and %d characters", MinSpeciesLength, MaxSpeciesLength)
+	v.Check("full sheet", c.SheetURL == "" || isWebAddress(c.SheetURL), "must start with http:// or https://")
+	v.Check("full sheet", len(c.SheetURL) <= MaxSheetURLLength, "must be at most %d characters", MaxSheetURLLength)
 
 	return v
+}
+
+func isWebAddress(address string) bool {
+	u, err := url.Parse(address)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }

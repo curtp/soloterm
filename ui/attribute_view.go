@@ -329,6 +329,10 @@ func (av *AttributeView) ShowHelpModal() {
 
 It's recommended to only track the bare essentials like health, or key pieces of information that may change during the adventure. Short names and values are recommended.
 
+If the complete character sheet is online, edit the character and add a link to it as the Full Sheet.
+
+[yellow]o[white]  Open the full sheet in your browser
+
 [green]Sheet Entries[white]
 
 [yellow]Name[white]: Name of the entry (HP, XP, Level). May be the name of a section header (Skills, Gear, Stats)

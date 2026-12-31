@@ -76,5 +76,6 @@ func removeExistingColumns(dbStore *database.DBStore) error {
 }
 
 func addMissingColumns(dbStore *database.DBStore) error {
-	return nil
+	empty := "''"
+	return database.AddColumn(dbStore.Connection, "characters", "sheet_url", "TEXT", true, &empty)
 }

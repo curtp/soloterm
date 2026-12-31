@@ -87,8 +87,8 @@ func (r *Repository) GetAll() ([]*Character, error) {
 // insert inserts a new character record
 func (r *Repository) insert(character *Character) error {
 	query := `
-		INSERT INTO characters (name, system, role, species, created_at, updated_at)
-		VALUES (?, ?, ?, ?, datetime('now', 'subsec'), datetime('now', 'subsec'))
+		INSERT INTO characters (name, system, role, species, sheet_url, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, datetime('now', 'subsec'), datetime('now', 'subsec'))
 		RETURNING id, created_at, updated_at
 	`
 
@@ -97,6 +97,7 @@ func (r *Repository) insert(character *Character) error {
 		character.System,
 		character.Role,
 		character.Species,
+		character.SheetURL,
 	).StructScan(character)
 
 	return err
@@ -105,7 +106,7 @@ func (r *Repository) insert(character *Character) error {
 // update updates an existing character record
 func (r *Repository) update(character *Character) error {
 	query := `
-		UPDATE characters SET name = ?, system = ?, role = ?, species = ?, updated_at = datetime('now','subsec')
+		UPDATE characters SET name = ?, system = ?, role = ?, species = ?, sheet_url = ?, updated_at = datetime('now','subsec')
 		WHERE id = ?
 		RETURNING created_at, updated_at
 	`
@@ -115,6 +116,7 @@ func (r *Repository) update(character *Character) error {
 		character.System,
 		character.Role,
 		character.Species,
+		character.SheetURL,
 		character.ID,
 	).StructScan(character)
 

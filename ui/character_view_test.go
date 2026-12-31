@@ -3,6 +3,7 @@ package ui
 import (
 	"soloterm/domain/character"
 	testHelper "soloterm/shared/testing"
+	"strings"
 	"testing"
 
 	// Blank imports to trigger init() migration registration
@@ -10,6 +11,7 @@ import (
 	_ "soloterm/domain/session"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -299,4 +301,142 @@ func TestCharacterView_SelectingCharacterFocusesAttributeTable(t *testing.T) {
 
 	// createCharacter ends with SimulateCtrlS which switches focus to the attribute table
 	assert.Equal(t, app.attributeView.Table, app.GetFocus(), "Expected attribute table to have focus after character selection")
+}
+
+// --- Full sheet link ---
+
+const sheetURL = "https://example.com/characters/193"
+
+// setSheetURL edits the selected character and saves the link to their full sheet.
+func setSheetURL(app *App, url string) {
+	app.SetFocus(app.characterView.CharTree)
+	testHelper.SimulateRune(app.characterView.CharTree, app.Application, 'e')
+	app.characterView.Form.sheetField.SetText(url)
+	testHelper.SimulateKey(app.characterView.Form, app.Application, tcell.KeyCtrlS)
+}
+
+func TestCharacterView_OpensFullSheet(t *testing.T) {
+	app := setupTestApp(t)
+	var opened []string
+	app.openURL = func(url string) error {
+		opened = append(opened, url)
+		return nil
+	}
+	createCharacter(t, app, "Kimura")
+	setSheetURL(app, " "+sheetURL+" ")
+
+	for _, pane := range []tview.Primitive{app.characterView.CharTree, app.attributeView.Table} {
+		opened = nil
+		app.SetFocus(pane)
+		testHelper.SimulateRune(app.rootFlex, app.Application, 'o')
+
+		assert.Equal(t, []string{sheetURL}, opened)
+		assert.Equal(t, pane, app.GetFocus())
+	}
+	assert.Contains(t, screenText(t, app), "Opening the full sheet")
+}
+
+func TestCharacterView_ShowsFullSheetAddressWithoutBrowser(t *testing.T) {
+	app := setupTestApp(t)
+	createCharacter(t, app, "Kimura")
+	setSheetURL(app, sheetURL)
+	const message = "Open this address in your browser:"
+
+	testHelper.SimulateCtrlS(app.Application)
+	testHelper.SimulateRune(app.rootFlex, app.Application, 'o')
+	assert.Contains(t, screenText(t, app), message)
+	assert.Contains(t, testHelper.DrawText(t, app.helpModal, wideWidth, screenHeight), sheetURL)
+
+	testHelper.SimulateEscape(app.rootFlex, app.Application)
+	assert.NotContains(t, screenText(t, app), message)
+	assert.Equal(t, app.attributeView.Table, app.GetFocus())
+}
+
+func TestCharacterView_OpenFullSheetWithoutLink(t *testing.T) {
+	app := setupTestApp(t)
+
+	app.SetFocus(app.characterView.CharTree)
+	testHelper.SimulateRune(app.rootFlex, app.Application, 'o')
+	assert.Contains(t, screenText(t, app), "Select a character to open their full sheet")
+
+	createCharacter(t, app, "Kimura")
+	testHelper.SimulateRune(app.rootFlex, app.Application, 'o')
+	assert.Contains(t, screenText(t, app), "No full sheet link")
+}
+
+func TestCharacterView_HeaderShowsFullSheetOnlyWithLink(t *testing.T) {
+	app := setupTestApp(t)
+	char := createCharacter(t, app, "Kimura")
+	createAttr(t, app, char.ID, "HP", 0)
+	sheetLines := func(width int) []string {
+		var lines []string
+		for _, line := range strings.Split(testHelper.DrawText(t, app.characterView.CharPane, width, 12), "\n")[1:8] {
+			lines = append(lines, strings.TrimSpace(strings.Trim(line, "│║")))
+		}
+		return lines
+	}
+	withoutLink := []string{"Kimura", "System: FlexD6", "Role/Class: Fighter", "Species/Race: Human", "", "HP val", ""}
+	assert.Equal(t, withoutLink, sheetLines(60))
+
+	setSheetURL(app, sheetURL)
+	assert.Equal(t, []string{"Kimura", "System: FlexD6", "Role/Class: Fighter", "Species/Race: Human",
+		"Full Sheet: " + sheetURL, "", "HP val"}, sheetLines(60))
+
+	// A link that doesn't fit is cut off instead of using more rows
+	narrow := sheetLines(30)
+	assert.True(t, strings.HasPrefix(narrow[4], "Full Sheet: https://"), narrow[4])
+	assert.Equal(t, []string{"", "HP val"}, narrow[5:])
+
+	setSheetURL(app, "")
+	assert.Equal(t, withoutLink, sheetLines(60))
+}
+
+func TestCharacterView_FooterShowsFullSheetOnlyWithLink(t *testing.T) {
+	const help = "o Full Sheet"
+	app := setupTestApp(t)
+	createCharacter(t, app, "Kimura")
+	assertFooters := func(shown bool) {
+		t.Helper()
+		for _, focusPane := range []func(*tview.Application){testHelper.SimulateCtrlC, testHelper.SimulateCtrlS} {
+			focusPane(app.Application)
+			assert.Equal(t, shown, strings.Contains(screenText(t, app), help))
+		}
+	}
+	assertFooters(false)
+
+	// Adding a link updates the footer as soon as it's saved
+	setSheetURL(app, sheetURL)
+	assert.Contains(t, screenText(t, app), help)
+	assert.Contains(t, screenText(t, app), "d Duplicate", "The rest of the keys should still fit")
+	assertFooters(true)
+
+	// Selecting a character without a link updates it without leaving the pane
+	testHelper.SimulateCtrlC(app.Application)
+	testHelper.SimulateRune(app.rootFlex, app.Application, 'd')
+	app.characterView.ConfirmDuplicate(*app.characterView.GetSelectedCharacterID())
+	assert.NotContains(t, screenText(t, app), help)
+	testHelper.SimulateUpArrow(app.rootFlex, app.Application)
+	testHelper.SimulateEnter(app.rootFlex, app.Application)
+	assert.Contains(t, screenText(t, app), help)
+
+	setSheetURL(app, "")
+	assertFooters(false)
+}
+
+func TestCharacterView_FullSheetValidationError(t *testing.T) {
+	app := setupTestApp(t)
+	createCharacter(t, app, "Kimura")
+
+	setSheetURL(app, "example.com/characters/193")
+
+	text := screenText(t, app)
+	assert.Contains(t, text, "Full sheet: must start with http:// or https://")
+	assert.Contains(t, text, "Save")
+
+	// The rejected link isn't left in the form for the next character
+	testHelper.SimulateEscape(app.characterView.Form, app.Application)
+	openCharacterModal(t, app)
+	text = screenText(t, app)
+	assert.Contains(t, text, "Optional link, https://...")
+	assert.NotContains(t, text, "must start with")
 }

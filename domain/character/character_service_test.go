@@ -175,6 +175,7 @@ func TestCharacterService_Duplicate(t *testing.T) {
 
 	// Create character and attributes to duplicate
 	character, _ := NewCharacter("Test Character", "FlexD6", "Fighter", "Human")
+	character.SheetURL = "https://example.com/original"
 	character, err := service.Save(character)
 	if err != nil {
 		t.Fatalf("Save() failed: %v", err)
@@ -204,6 +205,10 @@ func TestCharacterService_Duplicate(t *testing.T) {
 
 	if char.Name != "Test Character (Copy)" {
 		t.Error("Name did not change")
+	}
+
+	if char.SheetURL != "" {
+		t.Error("The copy should not link to the original character's sheet")
 	}
 
 	attrs, err := attrService.GetForCharacter(char.ID)

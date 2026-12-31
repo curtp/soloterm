@@ -7,6 +7,7 @@ import (
 	"soloterm/domain/character"
 	sharedui "soloterm/shared/ui"
 	"sort"
+	"strings"
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
@@ -34,6 +35,9 @@ type CharacterView struct {
 	Modal     *tview.Flex
 	formModal *sharedui.FormModal
 	CharPane  *tview.Frame
+
+	// Holds the character info and attributes
+	charDetails *tview.Flex
 }
 
 // NewCharacterView creates a new character view helper
@@ -64,12 +68,12 @@ func (cv *CharacterView) setupCharacterForm() {
 
 func (cv *CharacterView) setupCharacterPane() {
 	// Character pane combining info and attributes
-	charDetails := tview.NewFlex().
+	cv.charDetails = tview.NewFlex().
 		SetDirection(tview.FlexRow).
-		AddItem(cv.InfoView, 4, 1, false).               // Proportional height (smaller weight)
+		AddItem(cv.InfoView, 4, 0, false).               // Resized to fit the character info
 		AddItem(cv.app.attributeView.Table, 0, 2, false) // Proportional height (larger weight - gets 2x space)
 
-	cv.CharPane = tview.NewFrame(charDetails).
+	cv.CharPane = tview.NewFrame(cv.charDetails).
 		SetBorders(0, 0, 0, 0, 1, 1)
 	cv.CharPane.SetTitle(" [::b]Character Sheet ([" + Style.HelpKeyTextColor + "]Ctrl+S[" + Style.NormalTextColor + "]) ").
 		SetTitleAlign(tview.AlignLeft).
@@ -80,6 +84,11 @@ func (cv *CharacterView) setupCharacterPane() {
 		case tcell.KeyF12:
 			cv.app.attributeView.ShowHelpModal()
 			return nil
+		case tcell.KeyRune:
+			if event.Rune() == 'o' {
+				cv.OpenFullSheet()
+				return nil
+			}
 		}
 
 		return event
@@ -112,6 +121,7 @@ func (cv *CharacterView) setupCharacterTree() {
 
 		cv.RefreshDisplay()
 		cv.app.attributeView.Table.ScrollToBeginning()
+		cv.showTreeFooterHelp()
 	})
 
 	// Set up input capture for character tree - Ctrl+N to add character
@@ -134,6 +144,9 @@ func (cv *CharacterView) setupCharacterTree() {
 			case 'n':
 				cv.ShowModal()
 				return nil
+			case 'o':
+				cv.OpenFullSheet()
+				return nil
 			}
 		}
 		return event
@@ -145,6 +158,7 @@ func (cv *CharacterView) setupCharacterInfo() {
 	cv.InfoView = tview.NewTextView().
 		SetDynamicColors(true).
 		SetScrollable(false).
+		SetWrap(false). // each line of info stays on its own row
 		SetText("")
 }
 
@@ -157,7 +171,7 @@ func (cv *CharacterView) setupCharacterModal() {
 		cv.HandleDelete,
 	)
 
-	cv.formModal = sharedui.NewFormModal(cv.Form, 13)
+	cv.formModal = sharedui.NewFormModal(cv.Form, 15)
 	cv.Modal = cv.formModal.Modal
 
 	cv.Form.SetFocusFunc(func() {
@@ -174,13 +188,7 @@ func (cv *CharacterView) setupCharacterModal() {
 func (cv *CharacterView) setupFocusHandlers() {
 	cv.CharTree.SetFocusFunc(func() {
 		cv.SetReturnFocus(cv.CharTree)
-		cv.app.updateFooterHelp(helpBar("Characters", []helpEntry{
-			{"↑/↓", "Navigate"},
-			{"Space/Enter", "Select/Expand"},
-			{"n", "New"},
-			{"e", "Edit"},
-			{"d", "Duplicate"},
-		}))
+		cv.showTreeFooterHelp()
 		cv.CharTree.SetBorderColor(Style.BorderFocusColor)
 	})
 	cv.CharTree.SetBlurFunc(func() {
@@ -189,18 +197,37 @@ func (cv *CharacterView) setupFocusHandlers() {
 
 	cv.CharPane.SetFocusFunc(func() {
 		cv.SetReturnFocus(cv.app.attributeView.Table)
-		cv.app.updateFooterHelp(helpBar("Sheet", []helpEntry{
-			{"↑/↓/←/→", "Scroll"},
-			{"F12", "Help"},
-			{"e", "Edit"},
-			{"n", "New"},
-			{"u/d", "Move Entry or Section Up/Down"},
-		}))
+		cv.showSheetFooterHelp()
 		cv.CharPane.SetBorderColor(Style.BorderFocusColor)
 	})
 	cv.CharPane.SetBlurFunc(func() {
 		cv.CharPane.SetBorderColor(Style.BorderColor)
 	})
+}
+
+// showTreeFooterHelp shows the keys for the character tree in the footer
+func (cv *CharacterView) showTreeFooterHelp() {
+	entries := []helpEntry{{"↑/↓", "Navigate"}, {"Space/Enter", "Select"}}
+	entries = append(entries, cv.fullSheetHelp()...)
+	entries = append(entries, helpEntry{"n", "New"}, helpEntry{"e", "Edit"}, helpEntry{"d", "Duplicate"})
+	cv.app.updateFooterHelp(helpBar("Characters", entries))
+}
+
+// showSheetFooterHelp shows the keys for the character sheet in the footer
+func (cv *CharacterView) showSheetFooterHelp() {
+	entries := []helpEntry{{"↑/↓/←/→", "Scroll"}}
+	entries = append(entries, cv.fullSheetHelp()...)
+	entries = append(entries, helpEntry{"F12", "Help"}, helpEntry{"e", "Edit"}, helpEntry{"n", "New"}, helpEntry{"u/d", "Move Up/Down"})
+	cv.app.updateFooterHelp(helpBar("Sheet", entries))
+}
+
+// fullSheetHelp returns the key for opening the full sheet if the selected character links to one
+func (cv *CharacterView) fullSheetHelp() []helpEntry {
+	char := cv.GetSelectedCharacter()
+	if char == nil || char.SheetURL == "" {
+		return nil
+	}
+	return []helpEntry{{"o", "Full Sheet"}}
 }
 
 // Refresh reloads and displays everything character related
@@ -314,7 +341,6 @@ func (cv *CharacterView) RefreshDisplay() {
 	// Display character info
 	cv.displayCharacterInfo(char)
 
-	// Resize the pane to fit the character info provided
 	cv.InfoView.ScrollToBeginning()
 
 	// Load and display attributes
@@ -327,7 +353,13 @@ func (cv *CharacterView) displayCharacterInfo(char *character.Character) {
 	charInfo += "[" + Style.HelpKeyTextColor + "::bi]      System:[white::-] " + tview.Escape(char.System) + "\n"
 	charInfo += "[" + Style.HelpKeyTextColor + "::bi]  Role/Class:[white::-] " + tview.Escape(char.Role) + "\n"
 	charInfo += "[" + Style.HelpKeyTextColor + "::bi]Species/Race:[white::-] " + tview.Escape(char.Species)
+	if char.SheetURL != "" {
+		charInfo += "\n[" + Style.HelpKeyTextColor + "::bi]  Full Sheet:[white::-] " + linkURLs(tview.Escape(char.SheetURL))
+	}
 	cv.InfoView.SetText(charInfo)
+
+	// Resize the info to fit, leaving the rest of the pane for the attributes
+	cv.charDetails.ResizeItem(cv.InfoView, strings.Count(charInfo, "\n")+1, 0)
 }
 
 func (cv *CharacterView) GetSelectedCharacter() *character.Character {
@@ -481,5 +513,23 @@ func (cv *CharacterView) ShowEditCharacterModal() {
 	cv.app.HandleEvent(&CharacterShowEditEvent{
 		BaseEvent: BaseEvent{action: CHARACTER_SHOW_EDIT},
 		Character: cv.GetSelectedCharacter(),
+	})
+}
+
+// OpenFullSheet opens the link to the selected character's complete sheet
+func (cv *CharacterView) OpenFullSheet() {
+	char := cv.GetSelectedCharacter()
+	if char == nil {
+		cv.app.notification.ShowWarning("Select a character to open their full sheet")
+		return
+	}
+	if char.SheetURL == "" {
+		cv.app.notification.ShowWarning("No full sheet link. Edit the character to add one.")
+		return
+	}
+
+	cv.app.HandleEvent(&CharacterOpenSheetEvent{
+		BaseEvent: BaseEvent{action: CHARACTER_OPEN_SHEET},
+		Character: char,
 	})
 }
