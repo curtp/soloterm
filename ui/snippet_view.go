@@ -112,15 +112,14 @@ func (sv *SnippetView) setupLayout() {
 		AddItem(nil, 0, 1, false)
 
 	sv.table.SetFocusFunc(func() {
-		sv.app.updateFooterHelp(helpBar("Snippets", []helpEntry{
-			{"↑/↓/←/→", "Scroll"},
-			{"Enter", "Use"},
-			{"e", "Edit"},
-			{"n", "New"},
-			{"u/d", "Move Up/Down"},
+		sv.app.updateFooterHelp([]helpEntry{
 			{"F12", "Help"},
+			{"Enter", "Use"},
+			{"n", "New"},
+			{"e", "Edit"},
+			{"u/d", "Move Up/Down"},
 			{"Esc", "Close"},
-		}))
+		})
 		sv.frame.SetBorderColor(Style.BorderFocusColor)
 	})
 	sv.table.SetBlurFunc(func() {

@@ -8,18 +8,11 @@ type helpEntry struct {
 	action string
 }
 
-// helpBar builds a tview-formatted help bar string using the current Style.
-// If context is non-empty it is rendered as a bold label followed by " :: ".
-func helpBar(context string, entries []helpEntry) string {
-	var b strings.Builder
-	if context != "" {
-		b.WriteString("[" + Style.ContextLabelTextColor + "::b]" + context + "[-::-] :: ")
-	}
+// helpBar builds a tview-formatted line of keys and their actions using the current Style.
+func helpBar(entries []helpEntry) string {
+	parts := make([]string, len(entries))
 	for i, e := range entries {
-		if i > 0 {
-			b.WriteString("  ")
-		}
-		b.WriteString("[" + Style.HelpKeyTextColor + "]" + e.key + "[" + Style.NormalTextColor + "] " + e.action)
+		parts[i] = "[" + Style.HelpKeyTextColor + "]" + e.key + "[" + Style.NormalTextColor + "] " + e.action
 	}
-	return b.String()
+	return " " + strings.Join(parts, "  ")
 }

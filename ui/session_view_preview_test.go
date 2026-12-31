@@ -292,7 +292,8 @@ func TestSessionPreview_KeepsScrollPosition(t *testing.T) {
 			app := setupLongLog(t, pages)
 			before := screenText(t, app)
 			scene := firstScene(t, app)
-			row, column, _, _ := app.sessionView.TextArea.GetCursor()
+			// Compare the place in the text. After Page Down, tview can show the cursor a row too high.
+			_, position, _ := app.sessionView.TextArea.GetSelection()
 
 			testHelper.SimulateKey(app.sessionView.TextArea, app.Application, tcell.KeyF6)
 			assert.Equal(t, scene, firstScene(t, app))
@@ -300,8 +301,8 @@ func TestSessionPreview_KeepsScrollPosition(t *testing.T) {
 			// The editor is exactly how the user left it
 			testHelper.SimulateKey(app.sessionView.preview, app.Application, tcell.KeyF6)
 			assert.Equal(t, before, screenText(t, app))
-			newRow, newColumn, _, _ := app.sessionView.TextArea.GetCursor()
-			assert.Equal(t, []int{row, column}, []int{newRow, newColumn})
+			_, newPosition, _ := app.sessionView.TextArea.GetSelection()
+			assert.Equal(t, position, newPosition)
 			assert.False(t, app.sessionView.isDirty)
 		})
 	}

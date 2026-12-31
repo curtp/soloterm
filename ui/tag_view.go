@@ -112,12 +112,11 @@ func (tv *TagView) setupModal() {
 		AddItem(nil, 0, 1, false)
 
 	tv.TagTable.SetFocusFunc(func() {
-		tv.app.updateFooterHelp(helpBar("Tags", []helpEntry{
-			{"↑/↓/←/→", "Scroll"},
+		tv.app.updateFooterHelp([]helpEntry{
 			{"F12", "Help"},
 			{"Enter", "Select"},
 			{"Esc", "Close"},
-		}))
+		})
 		tv.tagFrame.SetBorderColor(Style.BorderFocusColor)
 	})
 

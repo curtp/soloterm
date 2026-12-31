@@ -130,6 +130,7 @@ func (a *App) setupUI() {
 	// Footer with help text
 	a.footer = tview.NewTextView().
 		SetDynamicColors(true).
+		SetWrap(false).
 		SetTextAlign(tview.AlignLeft)
 
 	a.leftSidebar = tview.NewFlex().
@@ -148,7 +149,7 @@ func (a *App) setupUI() {
 	mainContent := tview.NewFlex().
 		SetDirection(tview.FlexRow).
 		AddItem(a.mainFlex, 0, 1, true).
-		AddItem(a.footer, 1, 0, false)
+		AddItem(a.footer, 2, 0, false)
 
 	// Help modal
 	a.aboutModal = tview.NewModal().
@@ -206,28 +207,24 @@ func (a *App) setupUI() {
 	a.characterView.RefreshTree()
 }
 
-func (a *App) updateFooterHelp(helpText string) {
-	globalHelp := " " + helpBar("", []helpEntry{
-		{"F1", "About"},
-		{"Tab", "Navigate"},
-		{"Ctrl+R", "Dice"},
+// updateFooterHelp shows the keys for what has focus above the ones which work everywhere.
+// Put the most useful keys first since the end is cut off in narrow terminals.
+func (a *App) updateFooterHelp(entries []helpEntry) {
+	a.footer.SetText(helpBar(entries) + "\n" + helpBar([]helpEntry{
+		{"Ctrl+R", "Roll"},
 		{"Ctrl+P", "Tables"},
+		{"Tab", "Navigate"},
+		{"F1", "About"},
 		{"Ctrl+Q", "Quit"},
-	}) + " | "
-	a.footer.SetText(globalHelp + helpText)
+	}))
 }
 
 func (a *App) SetModalHelpMessage(form sharedui.DataForm) {
-	editing := form.GetButtonCount() == 3
-	actionMsg := "Add"
-	if editing {
-		actionMsg = "Edit"
-	}
 	entries := []helpEntry{
 		{"Ctrl+S", "Save"},
 		{"Esc", "Cancel"},
 	}
-	a.updateFooterHelp(helpBar(actionMsg, entries))
+	a.updateFooterHelp(entries)
 }
 
 func (a *App) setupKeyBindings() {

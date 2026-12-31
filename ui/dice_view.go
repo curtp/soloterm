@@ -107,7 +107,7 @@ func (dv *DiceView) setupModal() {
 			entries = append(entries, helpEntry{"Ctrl+O", "Insert"})
 		}
 		entries = append(entries, helpEntry{"F12", "Help"}, helpEntry{"Esc", "Close"})
-		dv.app.updateFooterHelp(helpBar("Roll Dice", entries))
+		dv.app.updateFooterHelp(entries)
 		dv.TextArea.SetBorderColor(Style.BorderFocusColor)
 		dv.diceFrame.SetBorderColor(Style.BorderFocusColor)
 	})

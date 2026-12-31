@@ -72,7 +72,7 @@ func (fv *FileView) ShowImport(target FileTarget, returnFocus tview.Primitive) {
 	fv.Form.GetButton(0).SetLabel("Import")
 	fv.app.pages.ShowPage(FILE_MODAL_ID)
 	fv.app.SetFocus(fv.Form)
-	fv.app.updateFooterHelp(helpBar("Import", []helpEntry{{"Ctrl+S", "Import"}, {"Esc", "Cancel"}}))
+	fv.app.updateFooterHelp([]helpEntry{{"Ctrl+S", "Import"}, {"Esc", "Cancel"}})
 }
 
 // ShowExport opens the modal configured for exporting from target.
@@ -86,5 +86,5 @@ func (fv *FileView) ShowExport(target FileTarget, returnFocus tview.Primitive) {
 	fv.Form.GetButton(0).SetLabel("Export")
 	fv.app.pages.ShowPage(FILE_MODAL_ID)
 	fv.app.SetFocus(fv.Form)
-	fv.app.updateFooterHelp(helpBar("Export", []helpEntry{{"Ctrl+S", "Export"}, {"Esc", "Cancel"}}))
+	fv.app.updateFooterHelp([]helpEntry{{"Ctrl+S", "Export"}, {"Esc", "Cancel"}})
 }

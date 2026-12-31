@@ -12,6 +12,7 @@ import (
 	"soloterm/shared/updater"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -150,4 +151,47 @@ func TestCharacterView_DoesNotOpenInvalidFullSheet(t *testing.T) {
 	testHelper.SimulateRune(app.rootFlex, app.Application, 'o')
 
 	assert.Contains(t, screenText(t, app), "The full sheet link isn't valid")
+}
+
+func TestApp_FooterFitsStandardTerminal(t *testing.T) {
+	app := setupTestApp(t)
+	g := createGame(t, app, "Test Game")
+	openSession(t, app, g.ID, "Session One", "Some text")
+	createCharacter(t, app, "Kimura")
+	setSheetURL(app, sheetURL)
+	footer := func() []string {
+		lines := strings.Split(testHelper.DrawText(t, app.rootFlex, standardWidth, screenHeight), "\n")
+		return lines[len(lines)-2:]
+	}
+
+	tests := []struct {
+		name  string
+		focus func(*tview.Application)
+		keys  string
+	}{
+		{"games", testHelper.SimulateCtrlG, " Enter Select  n New  e Edit"},
+		{"characters", testHelper.SimulateCtrlC, " Enter Select  n New  e Edit  d Duplicate  o Full Sheet"},
+		{"sheet", testHelper.SimulateCtrlS, " F12 Help  n New  e Edit  u/d Move Up/Down  o Full Sheet"},
+		{"session", testHelper.SimulateCtrlL, " F12 Help  F2 Action  F3 Oracle  F4 Dice  F5 Search  F6 Preview  Ctrl+T Tag"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.focus(app.Application)
+			assert.Equal(t, []string{tt.keys, " Ctrl+R Roll  Ctrl+P Tables  Tab Navigate  F1 About  Ctrl+Q Quit"}, footer())
+		})
+	}
+
+	// Every other footer also fits
+	screens := map[string]func(){
+		"preview": func() { app.sessionView.focusPreview() },
+		"search":  func() { app.SetFocus(app.searchView.Modal) },
+		"tables":  func() { app.SetFocus(app.oracleView.OracleTree) },
+		"tags":    func() { app.SetFocus(app.tagView.TagTable) },
+	}
+	for name, open := range screens {
+		open()
+		for _, line := range strings.Split(app.footer.GetText(true), "\n") {
+			assert.LessOrEqual(t, tview.TaggedStringWidth(line), standardWidth, name)
+		}
+	}
 }

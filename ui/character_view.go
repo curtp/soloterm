@@ -208,18 +208,22 @@ func (cv *CharacterView) setupFocusHandlers() {
 
 // showTreeFooterHelp shows the keys for the character tree in the footer
 func (cv *CharacterView) showTreeFooterHelp() {
-	entries := []helpEntry{{"↑/↓", "Navigate"}, {"Space/Enter", "Select"}}
-	entries = append(entries, cv.fullSheetHelp()...)
-	entries = append(entries, helpEntry{"n", "New"}, helpEntry{"e", "Edit"}, helpEntry{"d", "Duplicate"})
-	cv.app.updateFooterHelp(helpBar("Characters", entries))
+	cv.app.updateFooterHelp(append([]helpEntry{
+		{"Enter", "Select"},
+		{"n", "New"},
+		{"e", "Edit"},
+		{"d", "Duplicate"},
+	}, cv.fullSheetHelp()...))
 }
 
 // showSheetFooterHelp shows the keys for the character sheet in the footer
 func (cv *CharacterView) showSheetFooterHelp() {
-	entries := []helpEntry{{"↑/↓/←/→", "Scroll"}}
-	entries = append(entries, cv.fullSheetHelp()...)
-	entries = append(entries, helpEntry{"F12", "Help"}, helpEntry{"e", "Edit"}, helpEntry{"n", "New"}, helpEntry{"u/d", "Move Up/Down"})
-	cv.app.updateFooterHelp(helpBar("Sheet", entries))
+	cv.app.updateFooterHelp(append([]helpEntry{
+		{"F12", "Help"},
+		{"n", "New"},
+		{"e", "Edit"},
+		{"u/d", "Move Up/Down"},
+	}, cv.fullSheetHelp()...))
 }
 
 // fullSheetHelp returns the key for opening the full sheet if the selected character links to one

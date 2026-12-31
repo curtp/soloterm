@@ -105,12 +105,12 @@ func (sv *SearchView) setupModal() {
 		AddItem(nil, 0, 1, false)
 
 	sv.Modal.SetFocusFunc(func() {
-		sv.app.updateFooterHelp(helpBar("Search", []helpEntry{
+		sv.app.updateFooterHelp([]helpEntry{
 			{"↑/↓", "Navigate Results"},
 			{"Enter", "Select Result"},
 			{"Tab", "Switch Input/Results"},
 			{"Esc", "Close"},
-		}))
+		})
 		sv.searchFrame.SetBorderColor(Style.BorderFocusColor)
 	})
 

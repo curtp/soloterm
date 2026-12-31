@@ -130,16 +130,15 @@ func (ov *OracleView) setupModal() {
 	})
 
 	ov.OracleTree.SetFocusFunc(func() {
-		ov.app.updateFooterHelp(helpBar("Tables", []helpEntry{
-			{"↑/↓", "Navigate"},
-			{"Space/Enter", "Select"},
-			{"u/d", "Move Up/Down"},
+		ov.app.updateFooterHelp([]helpEntry{
+			{"Enter", "Select"},
 			{"n", "New"},
 			{"e", "Edit"},
+			{"u/d", "Move"},
 			{"Ctrl+O", "Import"},
 			{"Ctrl+X", "Export"},
 			{"Esc", "Close"},
-		}))
+		})
 		ov.OracleTree.SetBorderColor(Style.BorderFocusColor)
 	})
 
@@ -148,12 +147,12 @@ func (ov *OracleView) setupModal() {
 	})
 
 	ov.ContentArea.SetFocusFunc(func() {
-		ov.app.updateFooterHelp(helpBar("Table Content", []helpEntry{
+		ov.app.updateFooterHelp([]helpEntry{
 			{"Tab", "Table List"},
 			{"Ctrl+O", "Import"},
 			{"Ctrl+X", "Export"},
 			{"Esc", "Close"},
-		}))
+		})
 		ov.contentFrame.SetBorderColor(Style.BorderFocusColor)
 	})
 

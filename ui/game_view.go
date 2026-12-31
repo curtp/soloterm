@@ -164,12 +164,11 @@ func (gv *GameView) setupKeyBindings() {
 // setupFocusHandlers configures focus event handlers
 func (gv *GameView) setupFocusHandlers() {
 	gv.Tree.SetFocusFunc(func() {
-		gv.app.updateFooterHelp(helpBar("Games", []helpEntry{
-			{"↑/↓", "Navigate"},
-			{"Space/Enter", "Select"},
-			{"e", "Edit"},
+		gv.app.updateFooterHelp([]helpEntry{
+			{"Enter", "Select"},
 			{"n", "New"},
-		}))
+			{"e", "Edit"},
+		})
 		gv.Tree.SetBorderColor(Style.BorderFocusColor)
 	})
 	gv.Tree.SetBlurFunc(func() {

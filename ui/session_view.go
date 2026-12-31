@@ -326,39 +326,37 @@ func (sv *SessionView) setupFocusHandlers() {
 	showBlurred := func() { sv.textAreaFrame.SetBorderColor(Style.BorderColor) }
 
 	sv.preview.SetFocusFunc(func() {
-		sv.app.updateFooterHelp(helpBar("Preview", []helpEntry{
-			{"PgUp/PgDn/↑/↓", "Scroll"},
+		sv.app.updateFooterHelp([]helpEntry{
 			{"F12", "Help"},
 			{"F6/Esc", "Edit"},
-		}))
+			{"PgUp/PgDn/↑/↓", "Scroll"},
+		})
 		showFocused()
 	})
 	sv.preview.SetBlurFunc(showBlurred)
 
 	sv.TextArea.SetFocusFunc(func() {
 		if sv.currentSessionID != nil {
-			sv.app.updateFooterHelp(helpBar("Session", []helpEntry{
-				{"PgUp/PgDn/↑/↓", "Scroll"},
+			sv.app.updateFooterHelp([]helpEntry{
 				{"F12", "Help"},
-				{"Ctrl+T", "Tag"},
 				{"F2", "Action"},
 				{"F3", "Oracle"},
 				{"F4", "Dice"},
 				{"F5", "Search"},
 				{"F6", "Preview"},
-			}))
-		} else if sv.IsNotesMode() {
-			sv.app.updateFooterHelp(helpBar("Notes", []helpEntry{
-				{"PgUp/PgDn/↑/↓", "Scroll"},
-				{"F12", "Help"},
 				{"Ctrl+T", "Tag"},
+			})
+		} else if sv.IsNotesMode() {
+			sv.app.updateFooterHelp([]helpEntry{
+				{"F12", "Help"},
 				{"F5", "Search"},
 				{"F6", "Preview"},
-			}))
+				{"Ctrl+T", "Tag"},
+			})
 		} else {
-			sv.app.updateFooterHelp(helpBar("Session", []helpEntry{
+			sv.app.updateFooterHelp([]helpEntry{
 				{"Ctrl+G", "Go to Games"},
-			}))
+			})
 		}
 		showFocused()
 	})
@@ -537,7 +535,7 @@ func (sv *SessionView) buildHelpText() string {
 	}
 
 	b.WriteString("[yellow]Note:[white] Do not paste large amounts of text into the session log or notes. It is slow. Instead, use Import.\n\n")
-	b.WriteString("[yellow]Ctrl+N[white]: Add a new session.\n")
+	b.WriteString("[yellow]n[white] (in the Games view): Add a new session.\n")
 	b.WriteString("[yellow]Ctrl-O[white]: Open a text file to import.\n")
 	b.WriteString("[yellow]Ctrl-X[white]: Export to a text file.\n")
 	b.WriteString("[yellow]F5[white]: Search the notes and sessions.\n")
