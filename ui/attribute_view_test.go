@@ -305,6 +305,35 @@ func TestAttributeView_NewAttr_DropdownShowsGroupHeaders(t *testing.T) {
 	testHelper.SimulateKey(app.attributeView.Form, app.Application, tcell.KeyEscape)
 }
 
+// --- Creating a section, as the form's help and the README describe ---
+
+func TestAttributeView_HelpExplainsHowToCreateASection(t *testing.T) {
+	app := setupTestApp(t)
+	createCharacter(t, app, "Hero")
+	// visibleHelp returns what's shown in the form on a standard terminal, without line wrapping
+	visibleHelp := func() string {
+		text := testHelper.DrawText(t, app.attributeView.Modal, standardWidth, screenHeight)
+		return strings.Join(strings.Fields(strings.ReplaceAll(text, "║", "")), " ")
+	}
+
+	testHelper.SimulateRune(app.attributeView.Table, app.Application, 'n')
+	assert.Contains(t, visibleHelp(), "Name: What to track (e.g., HP, Strength), or the name of a new section (e.g., Stats, Gear)")
+	testHelper.SimulateKey(app.attributeView.Form, app.Application, tcell.KeyTab)
+	assert.Contains(t, visibleHelp(), "Value: The current value (e.g., 18, 50/100, +5). Leave blank for a section name.")
+	testHelper.SimulateKey(app.attributeView.Form, app.Application, tcell.KeyTab)
+	assert.Contains(t, visibleHelp(), `Section: The section to add this entry to. Pick "- New -" to start a new section with this entry, or to keep it on its own.`)
+
+	// Section name with no value, then an entry, which is added to that section by default
+	app.attributeView.Form.nameField.SetText("Stats")
+	testHelper.SimulateKey(app.attributeView.Form, app.Application, tcell.KeyCtrlS)
+	testHelper.SimulateRune(app.attributeView.Table, app.Application, 'n')
+	app.attributeView.Form.nameField.SetText("HP")
+	app.attributeView.Form.valueField.SetText("10")
+	testHelper.SimulateKey(app.attributeView.Form, app.Application, tcell.KeyCtrlS)
+
+	assert.Contains(t, testHelper.DrawText(t, app.attributeView.Table, 40, 10), "Stats\n HP   10")
+}
+
 // --- Edit mode: group and position are preserved ---
 
 func TestAttributeView_EditAttr_PreservesGroupAndPosition(t *testing.T) {

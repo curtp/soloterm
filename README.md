@@ -64,6 +64,13 @@ There are 2 sections for managing characters in the app. The top section is wher
 
 The sheet is a list of name/value entries. Entries can be standalone or grouped under a section header. Sections keep related entries together and move as a group.
 
+To create a section, like "Skills" with "Swordmaster" in it:
+
+1. Press **n** in the character sheet to add an entry. Enter `Skills` for the name, leave the value blank, pick `- New -` for the section, and save.
+2. Press **n** again. Enter `Swordmaster` for the name and leave the value blank, make sure `Skills` is picked for the section, and save.
+
+Stats is underlined as a section header once it has an entry in it.
+
 It's recommended to track only simple things here. It's not a rich character sheet by any means.
 
 Depending on the game you're playing, the entire character sheet may fit in this area.

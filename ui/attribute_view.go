@@ -333,7 +333,7 @@ It's recommended to only track the bare essentials like health, or key pieces of
 
 [yellow]Name[white]: Name of the entry (HP, XP, Level). May be the name of a section header (Skills, Gear, Stats)
 [yellow]Value[white]: Value to assign to the entry (10/10, 2, +2). It may be blank.
-[yellow]Section[white]: Pick "- New -" to create a new section or pick an existing section to add the entry too.
+[yellow]Section[white]: Pick "- New -" to create a new section or pick an existing section to add the entry to.
 
 [yellow]n[white]  Add a new entry
 [yellow]e[white]  Edit the selected entry
