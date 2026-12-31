@@ -92,17 +92,25 @@ func (af *AttributeForm) buildGroupHeaders(attrs []*character.Attribute) {
 
 // setupFieldFocusHandlers configures focus handlers for each field to show contextual help
 func (af *AttributeForm) setupFieldFocusHandlers() {
-	af.nameField.SetFocusFunc(func() {
-		af.NotifyHelpTextChange("[" + Style.HelpKeyTextColor + "]Name:[" + Style.NormalTextColor + "] The display name for this entry (e.g., Strength, HP, Armor Class)")
-	})
+	af.nameField.SetFocusFunc(af.showNameHelp)
 
 	af.valueField.SetFocusFunc(func() {
-		af.NotifyHelpTextChange("[" + Style.HelpKeyTextColor + "]Value:[" + Style.NormalTextColor + "] The current value of this entry (e.g., 18, 50/100, +5)")
+		af.showHelp("Value", "The current value (e.g., 18, 50/100, +5). Can be left blank.")
 	})
 
 	af.groupDropDown.SetFocusFunc(func() {
-		af.NotifyHelpTextChange("[" + Style.HelpKeyTextColor + "]Section:[" + Style.NormalTextColor + "] Choose an existing section to append to, or \"- New -\" to create a standalone section at the bottom of the sheet.")
+		af.showHelp("Section", "The section to add this entry to. Pick \"- New -\" to start a new section with this entry, or to keep it on its own.")
 	})
+}
+
+// showNameHelp shows the help for the name field, which is the first one the user sees.
+func (af *AttributeForm) showNameHelp() {
+	af.showHelp("Name", "What to track (e.g., HP, Strength), or the name of a new section (e.g., Stats, Gear)")
+}
+
+// showHelp shows contextual help for a field
+func (af *AttributeForm) showHelp(field, text string) {
+	af.NotifyHelpTextChange("[" + Style.HelpKeyTextColor + "]" + field + ":[" + Style.NormalTextColor + "] " + text)
 }
 
 // Reset clears the form and sets it up for creating a new attribute.
@@ -117,7 +125,7 @@ func (af *AttributeForm) Reset(characterID int64, attrs []*character.Attribute) 
 	af.RemoveDeleteButton()
 	af.ClearFieldErrors()
 	af.SetFocus(0)
-	af.NotifyHelpTextChange("[" + Style.HelpKeyTextColor + "]Name:[" + Style.NormalTextColor + "] The display name for this entry (e.g., Strength, HP, Armor Class)")
+	af.showNameHelp()
 }
 
 // SelectGroup pre-selects the dropdown to the option matching groupNum.
@@ -146,7 +154,7 @@ func (af *AttributeForm) PopulateForEdit(attr *character.Attribute, attrs []*cha
 	af.AddDeleteButton()
 	af.ClearFieldErrors()
 	af.SetFocus(0)
-	af.NotifyHelpTextChange("[" + Style.HelpKeyTextColor + "]Name:[" + Style.NormalTextColor + "] The display name for this entry (e.g., Strength, HP, Armor Class)")
+	af.showNameHelp()
 }
 
 // SetFieldErrors sets multiple field errors at once and updates labels

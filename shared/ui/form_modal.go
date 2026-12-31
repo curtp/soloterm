@@ -117,8 +117,7 @@ func FormatErrors(errors map[string]string) string {
 	var lines []string
 	for _, k := range keys {
 		label := strings.ToUpper(k[:1]) + k[1:]
-		// lines = append(lines, fmt.Sprintf("[pink]• %s: %s[-]", label, errors[k]))
-		lines = append(lines, fmt.Sprintf("[pink]%s:[-] %s", label, errors[k]))
+		lines = append(lines, fmt.Sprintf("[fuchsia]%s:[-] %s", label, errors[k]))
 	}
 	return strings.Join(lines, "\n")
 }

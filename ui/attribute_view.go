@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"regexp"
 	"slices"
 	"soloterm/domain/character"
 	sharedui "soloterm/shared/ui"
@@ -9,6 +10,15 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
+
+// urlRegex matches web addresses, leaving out punctuation that ends a sentence.
+var urlRegex = regexp.MustCompile(`https?://[^\s\[\]]*[^\s\[\].,;:!?]`)
+
+// linkURLs turns the web addresses in the text into terminal links. The terminal gets the
+// whole address, so it can be opened even when only part of it fits on the screen.
+func linkURLs(text string) string {
+	return urlRegex.ReplaceAllString(text, "[::u:$0]$0[::U:-]")
+}
 
 // AttributeView provides attribute UI operations
 type AttributeView struct {
@@ -165,7 +175,7 @@ func (av *AttributeView) LoadAndDisplay(characterID int64) {
 			SetTextColor(tcell.ColorWhite).
 			SetAlign(tview.AlignLeft).
 			SetExpansion(0))
-		av.Table.SetCell(row, 1, tview.NewTableCell(tview.Escape(attr.Value)).
+		av.Table.SetCell(row, 1, tview.NewTableCell(linkURLs(tview.Escape(attr.Value))).
 			SetTextColor(tcell.ColorWhite).
 			SetAlign(tview.AlignLeft).
 			SetExpansion(1))
@@ -323,7 +333,7 @@ It's recommended to only track the bare essentials like health, or key pieces of
 
 [yellow]Name[white]: Name of the entry (HP, XP, Level). May be the name of a section header (Skills, Gear, Stats)
 [yellow]Value[white]: Value to assign to the entry (10/10, 2, +2). It may be blank.
-[yellow]Section[white]: Pick "- New -" to create a new section or pick an existing section to add the entry too.
+[yellow]Section[white]: Pick "- New -" to create a new section or pick an existing section to add the entry to.
 
 [yellow]n[white]  Add a new entry
 [yellow]e[white]  Edit the selected entry

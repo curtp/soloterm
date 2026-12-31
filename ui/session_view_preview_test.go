@@ -1,8 +1,10 @@
 package ui
 
 import (
+	"fmt"
 	"soloterm/config"
 	testHelper "soloterm/shared/testing"
+	"strings"
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
@@ -191,6 +193,32 @@ func TestSessionPreview_StartInPreviewOpensNewSessionInEditor(t *testing.T) {
 
 	assert.Equal(t, app.sessionView.TextArea, app.GetFocus())
 	assert.NotContains(t, screenText(t, app), "(Preview)")
+}
+
+func TestSessionPreview_Shading(t *testing.T) {
+	const log = "Has `code`\n\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |"
+	for _, shading := range []bool{true, false} {
+		t.Run(fmt.Sprintf("preview_shading %t", shading), func(t *testing.T) {
+			app := setupTestApp(t, startInPreview, func(cfg *config.Config) { cfg.PreviewShading = shading })
+			g := createGame(t, app, "Test Game")
+			openSession(t, app, g.ID, "Session One", log)
+
+			var shaded strings.Builder
+			for _, row := range testHelper.DrawCells(t, app.sessionView.preview, 40, 10) {
+				for _, cell := range row {
+					if _, background, _ := cell.Style.Decompose(); background == tcell.GetColor(Style.Markdown.Shading) {
+						shaded.WriteString(string(cell.Runes))
+					}
+				}
+			}
+
+			if shading {
+				assert.Equal(t, "code3 4", shaded.String())
+			} else {
+				assert.Empty(t, shaded.String())
+			}
+		})
+	}
 }
 
 func TestSessionPreview_StartsInEditorByDefault(t *testing.T) {

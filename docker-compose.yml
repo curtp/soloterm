@@ -5,6 +5,9 @@ services:
     volumes:
       # Mount your local project directory to /app in the container
       - ./:/app
+    environment:
+      # Docker defaults to xterm, which only has 8 colors
+      - TERM=xterm-256color
     stdin_open: true
     tty: true
     working_dir: /app

@@ -43,7 +43,7 @@ func NewFileForm() *FileForm {
 	ff.pathField = filechooser.NewPathInputField()
 	ff.pathField.SetLabel("File Path").
 		SetPlaceholder("Type / to browse files").
-		SetPlaceholderStyle(ff.pathField.GetFieldStyle().Foreground(tcell.ColorDarkGrey)).
+		SetPlaceholderStyle(ff.pathField.GetFieldStyle().Foreground(tcell.ColorSilver)).
 		SetFieldBackgroundColor(tcell.ColorDefault).
 		SetFieldWidth(0)
 	ff.pathField.SetAutocompleteStyles(

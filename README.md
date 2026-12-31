@@ -67,6 +67,13 @@ There are 2 sections for managing characters in the app. The top section is wher
 
 The sheet is a list of name/value entries. Entries can be standalone or grouped under a section header. Sections keep related entries together and move as a group.
 
+To create a section, like "Skills" with "Swordmaster" in it:
+
+1. Press **n** in the character sheet to add an entry. Enter `Skills` for the name, leave the value blank, pick `- New -` for the section, and save.
+2. Press **n** again. Enter `Swordmaster` for the name and leave the value blank, make sure `Skills` is picked for the section, and save.
+
+Skills is underlined as a section header once it has an entry in it. Values are optional, and a section can have one too, like `Strength` with a value of `d6`.
+
 It's recommended to track only simple things here. It's not a rich character sheet by any means.
 
 Depending on the game you're playing, the entire character sheet may fit in this area.
@@ -232,6 +239,14 @@ start_in_preview: true
 The first session or notes you open will be shown in the preview. Press **F6** to switch to the editor, and it will stay there as you move between sessions. New sessions always open in the editor.
 
 If your `config.yaml` was created by an older version of the app, this setting won't be in it. Just add the line.
+
+## Preview Shading (`preview_shading`)
+
+The app uses your terminal's colors, so if you've changed them, the text in the app changes too. The one exception is the gray background behind inline code and every other table row in the preview. If it makes the text hard to read with your colors, set this to `false` to turn it off.
+
+```yaml
+preview_shading: false
+```
 
 ## Database Location (`database_dir`)
 

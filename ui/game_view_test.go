@@ -29,6 +29,7 @@ func setupTestApp(t *testing.T, configure ...func(*config.Config)) *App {
 		CoreTags:        tag.DefaultCoreTags(),
 		TagTypes:        tag.DefaultTagTypes(),
 		TagExcludeWords: []string{"closed", "abandoned"},
+		PreviewShading:  true,
 	}
 	for _, change := range configure {
 		change(cfg)

@@ -20,6 +20,7 @@ type Config struct {
 	FullFilePath    string        `yaml:"-"`
 	DatabaseDir     string        `yaml:"database_dir,omitempty"`
 	StartInPreview  bool          `yaml:"start_in_preview"`
+	PreviewShading  bool          `yaml:"preview_shading"`
 	CoreTags        tag.CoreTags  `yaml:"core_tags"`
 	TagTypes        []tag.TagType `yaml:"tag_types"`
 	TagExcludeWords []string      `yaml:"tag_exclude_words"`
@@ -44,7 +45,7 @@ func (c *Config) Load(workdir string) (*Config, error) {
 	}
 
 	// Parse YAML
-	var cfg Config
+	cfg := Config{PreviewShading: true} // stays on when missing from the file
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse config file: %w", err)
 	}
@@ -90,6 +91,7 @@ func (c *Config) Validate() error {
 // writeDefault populates c with defaults and writes the config file to filePath.
 func (c *Config) writeDefault(filePath string) error {
 	c.FullFilePath = filePath
+	c.PreviewShading = true
 	c.CoreTags = tag.DefaultCoreTags()
 	c.TagTypes = tag.DefaultTagTypes()
 	c.TagExcludeWords = []string{"closed", "abandoned"}
@@ -112,6 +114,9 @@ func (c *Config) save() error {
 #
 # start_in_preview controls whether the first session or notes you open are shown as
 # formatted Markdown (true) or in the editor (false). Press F6 to switch at any time.
+#
+# preview_shading controls the gray background behind inline code and every other table
+# row in the preview. Set it to false if it makes the text hard to read with your colors.
 #
 # core_tags define the templates inserted by the built-in Lonelog keys (F2-F4).
 # Edit the template values to customise what is inserted. These entries are

@@ -50,18 +50,22 @@ var Style = AppStyle{
 	TopTreeNodeColor:       tcell.ColorYellow,
 	ParentTreeNodeColor:    tcell.ColorLime,
 	ChildTreeNodeColor:     tcell.ColorAqua,
-	ContextLabelTextColor:  "aqua",   // context label in the help section
-	HelpKeyTextColor:       "yellow", // key combinations in the help section
-	NormalTextColor:        "-",      // reverts to PrimaryTextColor after a colored segment
-	HelpSectionColor:       "green",  // section headers in help text
-	ErrorTextColor:         "pink",   // error labels and dirty indicators
-	SuccessTextColor:       "lime",   // positive result indicators (dice, etc.)
-	NotificationErrorColor: "pink",   // error notification banners
-	// Markdown preview. Use color names since terminals with few colors show similar hex
-	// colors in the same shade.
+	ContextLabelTextColor:  "aqua",    // context label in the help section
+	HelpKeyTextColor:       "yellow",  // key combinations in the help section
+	NormalTextColor:        "-",       // reverts to PrimaryTextColor after a colored segment
+	HelpSectionColor:       "green",   // section headers in help text
+	ErrorTextColor:         "fuchsia", // error labels and dirty indicators
+	SuccessTextColor:       "lime",    // positive result indicators (dice, etc.)
+	NotificationErrorColor: "fuchsia", // error notification banners
+	// Markdown preview. Text uses the 16 basic color names since those follow the palette the
+	// user set in their terminal, and stay distinct in terminals with few colors.
 	Markdown: sharedui.MarkdownColors{
-		Headings: [6]string{"red", "yellow", "aqua", "fuchsia", "blue", "white"},
+		Headings: [6]string{"yellow", "aqua", "fuchsia", "white", "blue", "maroon"}, // easiest to read first
 		Code:     "green",
+		Link:     "aqua",
+		Quote:    "silver",
+		Rule:     "gray",
+		Shading:  "#3a3a3a", // users can turn this off since it doesn't follow their palette
 	},
 }
 
